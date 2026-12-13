@@ -1,0 +1,10 @@
+{
+  "demo": {
+    "ordered_frame_info": {
+      "street": ["frame-0", "frame-1", "frame-2", "frame-3"]
+    },
+    "time_stamp_info": {
+      "street": [1000000, 1500000, 1900000, 2500000]
+    }
+  }
+}

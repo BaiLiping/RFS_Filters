@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "use_camera": false,
+    "use_lidar": true,
+    "use_radar": false,
+    "use_map": false,
+    "use_external": false
+  },
+  "results": {
+    "frame-0": [
+      {
+        "sample_token": "frame-0",
+        "translation": [10.0, 5.0, 0.8],
+        "size": [1.8, 4.2, 1.6],
+        "rotation": [1, 0, 0, 0],
+        "velocity": [2.0, 0.0],
+        "detection_name": "car",
+        "detection_score": 0.94,
+        "attribute_name": "vehicle.moving"
+      }
+    ],
+    "frame-1": [
+      {
+        "sample_token": "frame-1",
+        "translation": [11.0, 5.0, 0.8],
+        "size": [1.8, 4.2, 1.6],
+        "rotation": [1, 0, 0, 0],
+        "velocity": [2.0, 0.0],
+        "detection_name": "car",
+        "detection_score": 0.96,
+        "attribute_name": "vehicle.moving"
+      }
+    ],
+    "frame-2": [],
+    "frame-3": [
+      {
+        "sample_token": "frame-3",
+        "translation": [13.1, 5.1, 0.8],
+        "size": [1.8, 4.2, 1.6],
+        "rotation": [1, 0, 0, 0],
+        "velocity": [2.0, 0.0],
+        "detection_name": "car",
+        "detection_score": 0.91,
+        "attribute_name": "vehicle.moving"
+      }
+    ]
+  }
+}

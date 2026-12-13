@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rfs-filters"
+version = "0.1.0"
+description = "Point-target tracking filters for synthetic experiments and nuScenes detections"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{name = "Liping Bai"}]
+dependencies = ["numpy>=1.23", "scipy>=1.10"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.10"]
+nuscenes = [
+    "nuscenes-devkit>=1.2,<2",
+    "numpy<2",
+    "pandas<3",
+    "motmetrics>=1.4",
+    "shapely>=2",
+]
+dev = ["pytest>=7", "ruff>=0.9", "build>=1.2"]
+
+[project.urls]
+Repository = "https://github.com/BaiLiping/RFS_Filters"
+"Project page" = "https://bailiping.com/multitarget-tracking/"
+
+[project.scripts]
+rfs-simulate = "rfs_filters.simulation.__main__:main"
+rfs-nuscenes = "rfs_filters.nuscenes.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["rfs_filters*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 96
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.flake8-bugbear]
+# These are frozen dataclasses with immutable defaults.
+extend-immutable-calls = ["rfs_filters.model.Model", "rfs_filters.model.PMBParameters"]

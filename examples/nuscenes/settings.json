@@ -1,0 +1,19 @@
+{
+  "default": {
+    "min_score": 0.2,
+    "detection_probability": 0.9,
+    "survival_probability": 0.99,
+    "clutter_rate": 10.0,
+    "max_hypotheses": 50
+  },
+  "car": {
+    "birth_rate": 0.006,
+    "acceleration_std": 2.0,
+    "measurement_std": 0.5
+  },
+  "pedestrian": {
+    "acceleration_std": 1.0,
+    "measurement_std": 0.4,
+    "min_score": 0.15
+  }
+}
