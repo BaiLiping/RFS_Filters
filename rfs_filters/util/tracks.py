@@ -43,10 +43,10 @@ class TrackBank:
         """Remove expired tracks before assigning fresh IDs to unexplained observations."""
         self.tracks = [t for t in self.tracks if t.hits > 0 and t.misses < self.max_misses]
         covariance = np.diag(
-            [*model.measurement_variance, model.velocity_std**2, model.velocity_std**2]
+            [*model.measurement_variance] + [model.velocity_std**2] * model.dimensions
         )
         for z in unassigned:
-            state = Gaussian(np.array([z.x, z.y, z.vx, z.vy], dtype=float), covariance, z)
+            state = Gaussian(z.initial_state(model.dimensions), covariance, z)
             self.tracks.append(Track(next(self.ids), state, 1))
 
     def apply_marginals(
@@ -74,8 +74,11 @@ def predict_tracks(
 ) -> list[Projection]:
     """Apply one constant-velocity step and build the measurement gate for each track."""
     transition, noise = motion(model, dt)
-    xy = positions(detections)
-    return [project(predict(track.state, transition, noise), xy, model) for track in tracks]
+    observations = positions(detections, model.dimensions)
+    return [
+        project(predict(track.state, transition, noise), observations, model)
+        for track in tracks
+    ]
 
 
 def association_odds(projections: list[Projection], count: int, model: Model) -> np.ndarray:

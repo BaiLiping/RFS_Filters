@@ -19,6 +19,20 @@ reports the arithmetic mean across scans and trials. Use `--help` for options.
 From the repository root you can also run `python -m simulation`.
 The installed package still supports `python -m rfs_filters.simulation`.
 
+### Run in 3D
+
+```bash
+rfs-simulate --dimensions 3 --scenario crossing --filters all --seed 7 \
+  --output results/spatial.csv --plot results/spatial.png
+```
+
+Every scenario supports `--dimensions 3` or `run_trial(..., dimensions=3)`.
+The generator adds vertical position, velocity and independent acceleration.
+The crossing is at (150, 150, 150) m. Clutter occupies a 300 m cube.
+The resulting states have columns `[x, y, z, vx, vy, vz]`. GOSPA includes
+height. Spatial CSVs add a `dimensions` column. Without this option the
+runner uses the original planar experiment and CSV format.
+
 ## Choose a scenario
 
 Each scan advances time by one second. The crossing scenarios put the
@@ -95,7 +109,9 @@ Use that function to reproduce CLI settings in a custom loop. Calling
 For a zero-clutter trial, the generator produces no false alarms and the
 trackers use a small positive density to keep likelihood ratios defined.
 
-The PMB filter stops message passing at convergence or after 3,000 iterations.
+The PMB simulation stops message passing at convergence or after 3,000
+iterations in 2D and 10,000 in 3D. The lower clutter density in a cube
+can slow convergence at the crossing.
 A difficult crossing can reach the limit. The terminal lists the affected
 seed and scans, and `bp_converged` is `False` on those rows. This column is
 blank for other filters. A capped scan uses the last approximate marginals.

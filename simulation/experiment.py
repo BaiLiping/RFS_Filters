@@ -26,29 +26,34 @@ class Trial:
     bp_converged: list[bool]  # One flag per scan when running PMB, otherwise empty.
 
 
-def simulation_filter(name: str, clutter_rate: float = 10.0):
-    """Build the original broad birth priors for the 300 m × 300 m simulation."""
+def simulation_filter(name: str, clutter_rate: float = 10.0, dimensions: int = 2):
+    """Build broad birth priors over a 300 m square or cube."""
     name = canonical_name(name)
     # A clutter-free experiment still needs a nonzero likelihood for the
     # clutter alternative in the association and cardinality calculations.
-    density = max(clutter_rate, 1e-9) / 90_000
+    density = max(clutter_rate, 1e-9) / 300**dimensions
+    center = (100.0,) * dimensions
+    gate = inf
     if name == "gm-phd":
-        centers = tuple((100 + 50 * i, 100 - 50 * i) for i in range(4))
+        centers = tuple((100 + 50 * i, 100 - 50 * i, 100)[:dimensions] for i in range(4))
         birth = BirthModel(centers=centers, initial_rate=1.0)
     elif name == "gm-cphd":
-        birth = BirthModel(initial_rate=3.0)
+        birth = BirthModel(centers=(center,), initial_rate=3.0)
     elif name == "pmb":
         # The old PMB demo adds four coincident components of mass 0.005.
-        birth = BirthModel(centers=((0, 0),), initial_rate=1.0, rate=0.02)
+        birth = BirthModel(centers=((0,) * dimensions,), initial_rate=1.0, rate=0.02)
     elif name in ("pmbm", "gnn-pmb"):
-        birth = BirthModel(velocity=(1.0, 1.0))
-        model = Model(birth=birth, clutter_density=density, gate=20.0)
-        if name == "pmbm":
-            return make_filter(name, model=model, max_hypotheses=200)
-        return make_filter(name, model=model)
+        birth = BirthModel(centers=(center,), velocity=(1.0,) * dimensions)
+        gate = 20.0
     else:
-        return make_filter(name, model=Model(clutter_density=density, gate=4.0))
-    return make_filter(name, model=Model(birth=birth, clutter_density=density, gate=inf))
+        birth = None
+        gate = 4.0
+    model = Model(dimensions=dimensions, birth=birth, clutter_density=density, gate=gate)
+    if dimensions == 3 and name == "pmb":
+        # Lower clutter per unit volume can slow BP at the four-way crossing.
+        return make_filter(name, model=model, max_iterations=10_000)
+    options = {"max_hypotheses": 200} if name == "pmbm" else {}
+    return make_filter(name, model=model, **options)
 
 
 def run_trial(
@@ -58,24 +63,35 @@ def run_trial(
     scans: int = 101,
     seed: int = 0,
     clutter_rate: float = 10.0,
+    dimensions: int = 2,
 ) -> Trial:
     """Generate one scan sequence and run fresh trackers without exposing the truth."""
     if not filters:
         raise ValueError("Select at least one filter")
-    frames = generate_scenario(scenario, scans, seed, clutter_rate=clutter_rate)
-    trackers = {canonical_name(name): simulation_filter(name, clutter_rate) for name in filters}
+    frames = generate_scenario(
+        scenario, scans, seed, clutter_rate=clutter_rate, dimensions=dimensions
+    )
+    trackers = {
+        canonical_name(name): simulation_filter(name, clutter_rate, dimensions)
+        for name in filters
+    }
     estimates = {name: [] for name in trackers}
     scores = {name: [] for name in trackers}
     bp_converged = []
     for frame in frames:
-        detections = [Detection(x, y) for x, y in frame.measurements]
+        detections = [
+            Detection(row[0], row[1], z=row[2] if dimensions == 3 else None)
+            for row in frame.measurements
+        ]
         for name, tracker in trackers.items():
             output = tracker.step(detections, dt=1.0)
             if name == "pmb":
                 bp_converged.append(tracker.converged)
-            states = np.array([estimate.mean for estimate in output]).reshape(-1, 4)
+            states = np.array([estimate.mean for estimate in output]).reshape(
+                -1, 2 * dimensions
+            )
             estimates[name].append(states)
-            scores[name].append(calculate_gospa(frame.truth, states))
+            scores[name].append(calculate_gospa(frame.truth, states, dimensions=dimensions))
     return Trial(seed, frames, estimates, scores, bp_converged)
 
 
@@ -90,6 +106,8 @@ def write_metrics(
     path: Path, trials: Sequence[Trial], scenario: str, clutter_rate: float
 ) -> None:
     """Store the unaveraged scores. Every row can be traced to its seed and scan."""
+    # Preserve the original CSV schema for planar experiments.
+    spatial = trials[0].frames[0].measurements.shape[1] == 3
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
@@ -108,6 +126,7 @@ def write_metrics(
                 "missed_sq",
                 "false_sq",
                 "bp_converged",
+                *(["dimensions"] if spatial else []),
             ]
         )
         for trial in trials:
@@ -129,5 +148,6 @@ def write_metrics(
                             score.missed,
                             score.false,
                             trial.bp_converged[i] if name == "pmb" else None,
+                            *([3] if spatial else []),
                         ]
                     )

@@ -34,6 +34,9 @@ def plot_results(path: Path, trials: Sequence[Trial], scenario: str) -> None:
     figure = Figure(figsize=(max(7, 4.65 * columns), 4.25 * rows + 3.2), layout="constrained")
     grid = figure.add_gridspec(rows + 1, columns, height_ratios=[1.6] * rows + [1])
     title = scenario.replace("-", " ").capitalize()
+    d = first.frames[0].measurements.shape[1]
+    if d == 3:
+        title += " in 3D"
     scans = len(first.frames)
     figure.suptitle(
         f"{title}  ·  {scans} scan{'s' if scans > 1 else ''}",
@@ -42,27 +45,40 @@ def plot_results(path: Path, trials: Sequence[Trial], scenario: str) -> None:
         size=16,
     )
 
-    truth = np.vstack([frame.truth[:, :2] for frame in first.frames])
+    truth = np.vstack([frame.truth[:, :d] for frame in first.frames])
     measurements = np.vstack([frame.measurements for frame in first.frames])
     # Keep common limits, expanding past the surveillance region for long runs.
-    all_points = np.vstack([truth, measurements, [0, 0], [300, 300]])
+    all_points = np.vstack([truth, measurements, [0] * d, [300] * d])
     limits = (all_points.min() - 5, all_points.max() + 5)
     errors = figure.add_subplot(grid[-1, :])
     for i, name in enumerate(names):
-        axis = figure.add_subplot(grid[i // columns, i % columns])
+        options = {"projection": "3d", "computed_zorder": False} if d == 3 else {}
+        axis = figure.add_subplot(grid[i // columns, i % columns], **options)
         color = _COLORS[i]
         estimates = np.vstack(first.estimates[name])
         axis.scatter(*measurements.T, s=4, c="#C7D2DB", lw=0, label="Measurements")
-        axis.scatter(*truth.T, s=12, c="#172F47", lw=0, label="Truth")
+        axis.scatter(*truth.T, s=12, c="#172F47", lw=0, label="Truth", zorder=2)
         axis.scatter(
-            *estimates[:, :2].T, s=10, marker="+", color=color, lw=1.1, label="Estimates"
+            *estimates[:, :d].T,
+            s=18 if d == 3 else 10,
+            marker="+",
+            color=color,
+            lw=1.1,
+            label="Estimates",
+            zorder=3,
         )
-        axis.set(xlim=limits, ylim=limits, aspect="equal", xlabel="x (m)", ylabel="y (m)")
+        axis.set(xlim=limits, ylim=limits, xlabel="x (m)", ylabel="y (m)")
+        if d == 3:
+            axis.set(zlim=limits, zlabel="z (m)")
+            axis.set_box_aspect((1, 1, 1))
+            axis.locator_params(nbins=4)
+        else:
+            axis.set_aspect("equal")
         axis.set_title(
             f"{name.upper()}  ·  seed {first.seed}", color=color, weight="bold", size=12
         )
         axis.legend(
-            loc="lower center",
+            loc="upper center" if d == 3 else "lower center",
             ncols=3,
             fontsize=8,
             framealpha=0.93,
@@ -100,8 +116,10 @@ def plot_results(path: Path, trials: Sequence[Trial], scenario: str) -> None:
     )
     for axis in figure.axes:
         axis.set_axisbelow(True)
-        axis.grid(color="#E2E9F0", lw=0.65)
         axis.tick_params(labelsize=9, colors="#42586E")
+        if axis.name == "3d":
+            continue
+        axis.grid(color="#E2E9F0", lw=0.65)
         axis.spines[["top", "right"]].set_visible(False)
         for side in ("left", "bottom"):
             axis.spines[side].set_color("#BDCAD6")

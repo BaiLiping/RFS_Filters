@@ -1,4 +1,4 @@
-"""Linear Gaussian operations. All means are flat vectors ordered [x, y, vx, vy]."""
+"""Linear Gaussian operations with flat [position, velocity] state vectors."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -17,20 +17,23 @@ class Gaussian:
     detection: Detection | None = None
 
 
-def positions(detections: Sequence[Detection]) -> np.ndarray:
-    """Always return shape (number of observations, 2), including empty scans."""
-    return np.array([(z.x, z.y) for z in detections], dtype=float).reshape(-1, 2)
+def positions(detections: Sequence[Detection], dimensions: int = 2) -> np.ndarray:
+    """Keep the measurement width even for a scan with no observations."""
+    return np.array([z.position(dimensions) for z in detections], dtype=float).reshape(
+        -1, dimensions
+    )
 
 
 def motion(model: Model, dt: float) -> tuple[np.ndarray, np.ndarray]:
     """Build the transition matrix F and process covariance Q for one interval."""
     if not np.isfinite(dt) or dt <= 0:
         raise ValueError("dt must be positive and finite, in seconds")
-    transition = np.eye(4)
-    transition[:2, 2:] = dt * np.eye(2)
+    d = model.dimensions
+    transition = np.eye(2 * d)
+    transition[:d, d:] = dt * np.eye(d)
     if model.process_variance is None:
         # The same random acceleration changes both position and velocity.
-        gain = np.vstack((0.5 * dt**2 * np.eye(2), dt * np.eye(2)))
+        gain = np.vstack((0.5 * dt**2 * np.eye(d), dt * np.eye(d)))
         noise = model.acceleration_std**2 * (gain @ gain.T)
     else:
         noise = np.diag((*model.process_variance, *model.process_variance))
@@ -57,32 +60,34 @@ class Projection:
 
     def condition(self, detection: Detection) -> Gaussian:
         """Update with a single measurement, using the position innovation."""
-        residual = (detection.x, detection.y) - self.prior.mean[:2]
+        d = self.gain.shape[1]
+        residual = detection.position(d) - self.prior.mean[:d]
         return Gaussian(self.prior.mean + self.gain @ residual, self.covariance, detection)
 
 
-def project(state: Gaussian, xy: np.ndarray, model: Model) -> Projection:
-    """Evaluate the gated N(z; Hm, HPHᵀ + R) density for each row in xy.
+def project(state: Gaussian, observations: np.ndarray, model: Model) -> Projection:
+    """Evaluate the gated N(z; Hm, HPHᵀ + R) density for each observation.
 
-    H selects the first two state coordinates, so HPHᵀ is P's top-left block.
+    H selects the position coordinates, so HPHᵀ is P's top-left block.
     Keep zeros outside the gate to preserve the original measurement indices.
     """
+    d = model.dimensions
     covariance = state.covariance
     noise = np.diag(model.measurement_variance)
-    innovation = covariance[:2, :2] + noise
-    # Reuse the same 2 x 2 precision matrix for the gain and every gate.
-    precision = np.linalg.solve(innovation, np.eye(2))
-    gain = covariance[:, :2] @ precision
+    innovation = covariance[:d, :d] + noise
+    # Reuse the same precision matrix for the gain and every gate.
+    precision = np.linalg.solve(innovation, np.eye(d))
+    gain = covariance[:, :d] @ precision
     # Joseph form preserves small positive variances when a precise observation
     # updates a broad birth prior. Subtracting KHP from P loses precision here.
-    residual = np.eye(4)
-    residual[:, :2] -= gain
+    residual = np.eye(2 * d)
+    residual[:, :d] -= gain
     posterior = residual @ covariance @ residual.T + gain @ noise @ gain.T
     posterior = (posterior + posterior.T) / 2
 
-    delta = xy - state.mean[:2]
+    delta = observations - state.mean[:d]
     distances = np.sum(delta * (delta @ precision), axis=1)
-    normalizer = 2 * np.pi * np.sqrt(np.linalg.det(innovation))
+    normalizer = (2 * np.pi) ** (d / 2) * np.sqrt(np.linalg.det(innovation))
     likelihoods = np.where(distances <= model.gate, np.exp(-0.5 * distances) / normalizer, 0)
     return Projection(state, gain, posterior, likelihoods)
 

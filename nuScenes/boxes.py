@@ -1,6 +1,6 @@
-"""Conversion between nuScenes 3D boxes and the filters' planar motion states."""
+"""Conversion between nuScenes boxes and planar or spatial motion states."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import atan2, cos, isclose, isfinite, prod, sin, sqrt
 
 from rfs_filters.model import Detection, Estimate
@@ -8,9 +8,9 @@ from rfs_filters.model import Detection, Estimate
 
 @dataclass(frozen=True, kw_only=True)
 class Box(Detection):
-    """Attach the detector's elevation, dimensions and orientation to a planar detection."""
+    """A detector box always carries height, including in planar tracking mode."""
 
-    z: float
+    z: float = field()
     size: tuple[float, float, float]
     rotation: tuple[float, float, float, float]
 
@@ -45,7 +45,7 @@ def read_box(record: dict, token: str) -> Box:
 
 
 def tracking_record(token: str, name: str, track_id: str, estimate: Estimate) -> dict:
-    """Write filtered xy and velocity alongside the representative detector box.
+    """Write filtered position and planar velocity alongside the representative detector box.
 
     For a mixture, the strongest component supplies the box. A missed-detection
     component can carry an older observation into the current sample.
@@ -53,10 +53,14 @@ def tracking_record(token: str, name: str, track_id: str, estimate: Estimate) ->
     box = estimate.detection
     if not isinstance(box, Box):
         raise ValueError("A nuScenes estimate must have an associated detector box")
-    x, y, vx, vy = estimate.mean.tolist()
+    if len(estimate.mean) == 6:
+        x, y, z, vx, vy, _ = estimate.mean.tolist()
+    else:
+        x, y, vx, vy = estimate.mean.tolist()
+        z = box.z
     return {
         "sample_token": token,
-        "translation": [x, y, box.z],
+        "translation": [x, y, z],
         "size": list(box.size),
         "rotation": list(box.rotation),
         "velocity": [vx, vy],

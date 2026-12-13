@@ -56,7 +56,7 @@ def _miss_probability(state: Gaussian, model: Model, params: PMBParameters) -> f
 def alternatives(
     track: Bernoulli,
     detections: Sequence[Detection],
-    xy: np.ndarray,
+    observations: np.ndarray,
     model: Model,
     params: PMBParameters,
 ) -> Alternatives:
@@ -66,7 +66,7 @@ def alternatives(
     miss_weight = 1 - track.existence + present_but_missed
     missed = Bernoulli(track.track_id, present_but_missed / miss_weight, track.state)
 
-    projection = project(track.state, xy, model)
+    projection = project(track.state, observations, model)
     pd = (
         np.array([z.score for z in detections])
         if params.use_score_as_pd

@@ -73,6 +73,12 @@ def main() -> None:
     )
     parser.add_argument("--config", type=Path, help="Per-class settings JSON")
     parser.add_argument(
+        "--dimensions",
+        type=int,
+        choices=(2, 3),
+        help="Track xy or xyz for every class (default 2)",
+    )
+    parser.add_argument(
         "--min-score", type=float, help="Override the minimum detector score for all classes"
     )
     parser.add_argument(
@@ -88,7 +94,12 @@ def main() -> None:
         parser.error("Choose an output path distinct from input files and dataset tables")
 
     try:
-        settings = load_settings(args.config, min_score=args.min_score, nms_iou=args.nms_iou)
+        settings = load_settings(
+            args.config,
+            min_score=args.min_score,
+            nms_iou=args.nms_iou,
+            dimensions=args.dimensions,
+        )
         if args.index:
             scenes = load_index(args.index, split)
         else:

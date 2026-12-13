@@ -19,26 +19,27 @@ class Component:
 
 def births(model: Model, detections: Sequence[Detection], initial: bool) -> list[Component]:
     """Build either a diffuse spatial prior or measurement-driven birth components."""
+    # Validate before advancing even a zero-birth tracker on an incomplete scan.
+    if model.dimensions == 3 and any(detection.z is None for detection in detections):
+        raise ValueError("3D tracking requires z for every detection")
     birth = model.birth
     rate = birth.initial_rate if initial else birth.rate
     if rate == 0:
         return []
-    covariance = np.diag([birth.position_std**2] * 2 + [model.velocity_std**2] * 2)
+    d = model.dimensions
+    covariance = np.diag([birth.position_std**2] * d + [model.velocity_std**2] * d)
     if birth.centers:
         centers = birth.centers if initial else birth.centers[:1]
         return [
             Component(
                 rate / len(centers),
-                Gaussian(np.array([*xy, *birth.velocity], dtype=float), covariance),
+                Gaussian(np.array([*center, *birth.velocity], dtype=float), covariance),
             )
-            for xy in centers
+            for center in centers
         ]
 
     # In real scenes a detector supplies the location and an initial velocity.
-    return [
-        Component(rate, Gaussian(np.array([z.x, z.y, z.vx, z.vy], dtype=float), covariance, z))
-        for z in detections
-    ]
+    return [Component(rate, Gaussian(z.initial_state(d), covariance, z)) for z in detections]
 
 
 def propagate(
@@ -60,8 +61,8 @@ def measurement_table(
     use_score_as_pd: bool = False,
 ) -> tuple[list[Projection], np.ndarray]:
     """Cache Kalman projections and return p_D w_i g(z_j | i) by component and detection."""
-    xy = positions(detections)
-    projections = [project(c.state, xy, model) for c in components]
+    observations = positions(detections, model.dimensions)
+    projections = [project(c.state, observations, model) for c in components]
     table = np.empty((len(components), len(detections)))
     for i, (component, projection) in enumerate(zip(components, projections, strict=True)):
         table[i] = component.weight * projection.likelihoods

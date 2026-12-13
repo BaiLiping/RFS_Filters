@@ -41,8 +41,14 @@ class Settings:
     confidence_threshold: float = 0.7
     use_score_as_pd: bool = False
     max_hypotheses: int = 50
+    dimensions: int = 2
+    clutter_height: float = 10.0
 
     def __post_init__(self):
+        if type(self.dimensions) is not int or self.dimensions not in (2, 3):
+            raise ValueError("dimensions must be 2 or 3")
+        if not 0 < self.clutter_height < float("inf"):
+            raise ValueError("clutter_height must be positive and finite")
         if self.nms_iou is not None and not 0 <= self.nms_iou <= 1:
             raise ValueError("nms_iou must be in [0, 1] or null")
         if not 0 <= self.min_score <= 1 or not 0 <= self.confidence_threshold <= 1:
@@ -60,12 +66,14 @@ class Settings:
         """Construct a new tracker for a single scene and object class."""
         name = canonical_name(name)
         model = Model(
-            measurement_variance=(self.measurement_std**2,) * 2,
+            dimensions=self.dimensions,
+            measurement_variance=(self.measurement_std**2,) * self.dimensions,
             acceleration_std=self.acceleration_std,
             detection_probability=self.detection_probability,
             survival_probability=self.survival_probability,
-            # As in the original experiments, use a 100 m × 100 m reference area.
-            clutter_density=self.clutter_rate / 10_000,
+            # Scale the planar surveillance area by the assumed vertical span in 3D.
+            clutter_density=self.clutter_rate
+            / (10_000 * (self.clutter_height if self.dimensions == 3 else 1)),
             gate=self.gate,
             birth=BirthModel(
                 centers=(),
@@ -94,7 +102,11 @@ class Settings:
 
 
 def load_settings(
-    path: Path | None = None, *, min_score: float | None = None, nms_iou: float | None = None
+    path: Path | None = None,
+    *,
+    min_score: float | None = None,
+    nms_iou: float | None = None,
+    dimensions: int | None = None,
 ) -> dict[str, Settings]:
     """Apply shared settings, then class-specific settings, then explicit CLI overrides."""
     config = {} if path is None else read_json(path)
@@ -113,6 +125,8 @@ def load_settings(
                 raise ValueError(f"Expected a finite number for {group}.{key}")
 
     overrides = {}
+    if dimensions is not None:
+        overrides["dimensions"] = dimensions
     if min_score is not None:
         overrides["min_score"] = min_score
     if nms_iou is not None:

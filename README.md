@@ -2,6 +2,7 @@
 
 Track multiple objects through missed detections, clutter and crossings.
 Compare eight classical and random finite set (RFS) tracking modes in Python.
+All eight accept [2D or 3D Cartesian positions](#track-in-3d).
 
 [nuScenes](nuScenes/) · [Simulation](simulation/) · [Filter implementations](rfs_filters/filters/) ·
 [Version 1.1](https://github.com/BaiLiping/RFS_Filters/releases/tag/v1.1) ·
@@ -118,8 +119,33 @@ print(tracks[0].track_id, tracks[0].mean.tolist())  # 1 [11.0, 5.0, 2.0, 0.0]
 ```
 
 Use a new tracker for each independent sequence. Pass elapsed seconds as `dt`
-and an empty list for a scan with no detections. The state order is
+and an empty list for a scan with no detections. The default state order is
 `[x, y, vx, vy]` in metres and metres per second.
+
+## Track in 3D
+
+Set `Model(dimensions=3)` and pass height as `z=` on every observation.
+The third positional argument of `Detection` still means `vx`. Velocities
+initialize tracks. Subsequent position updates estimate all three velocities.
+
+```python
+from rfs_filters import Detection, Model, make_filter
+
+tracker = make_filter("gnn", model=Model(dimensions=3))
+tracker.step([Detection(10, 5, z=20, vx=2, vz=-1)])
+tracks = tracker.step([Detection(11, 5, z=19.5)], dt=0.5)
+print(tracks[0].mean.tolist())  # [11.0, 5.0, 19.5, 2.0, 0.0, -1.0]
+```
+
+Both runners accept `--dimensions 3`. Try a crossing with all eight modes.
+
+```bash
+rfs-simulate --dimensions 3 --filters all --seed 7 --output results/spatial.csv
+```
+
+The [model guide](docs/filters.md#choosing-the-dimension) covers 3D birth
+priors, noise, clutter density and scoring. The published results above
+use the original planar settings.
 
 ## Test and contribute
 

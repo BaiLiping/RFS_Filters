@@ -1,4 +1,4 @@
-"""Synthetic point targets moving in a plane, observed once per second."""
+"""Synthetic point targets moving in 2D or 3D, observed once per second."""
 
 from dataclasses import dataclass
 
@@ -37,9 +37,8 @@ _PROXIMITY = np.array(
 class Scan:
     """One simulation frame. Only the shuffled measurements go to the tracker.
 
-    Truth holds one [x, y, vx, vy] row per target. Observations are the noisy
-    positions of detected targets. All three measurement arrays have two
-    columns, including when there are no detections or no false alarms.
+    Truth holds one [position, velocity] row per target. Observations are the
+    noisy positions of detected targets. Empty arrays retain their width.
     """
 
     truth: NDArray[np.float64]
@@ -56,6 +55,12 @@ def _change_targets(
     Offsets count from frame zero in the varying scene and from the midpoint
     in the crossing scenes. Negative offsets are visited in reverse time.
     """
+
+    def entrant(x, y, velocity):
+        if states.shape[1] == 6:
+            return [x, y, x, velocity, velocity, velocity]
+        return [x, y, velocity, velocity]
+
     if scenario in ("varying", "crossing-varying"):
         distance = abs(offset)
         if scenario == "crossing-varying" and distance > 120:
@@ -67,25 +72,29 @@ def _change_targets(
             x = births[distance]
             # Move into the scene when propagating away from the midpoint.
             velocity = -1 if offset < 0 else 1
-            return np.vstack((states, [x, x, velocity, velocity]))
+            return np.vstack((states, entrant(x, x, velocity)))
 
     if scenario == "multiple-changes":
         # Replacing two targets tests track continuity even when the count
         # stays constant. The last two events also change the count.
         if offset in (-20, -40, -60, -80):
             y = 20 if offset == -80 else 50
-            return np.vstack((states[2:], [10, 10, -1, -1], [20, y, -1, -1]))
+            return np.vstack((states[2:], entrant(10, 10, -1), entrant(20, y, -1)))
         if offset in (20, 40):
-            return np.vstack((states[2:], [250, 250, -1, -1], [200, 250, -1, -1]))
+            return np.vstack((states[2:], entrant(250, 250, -1), entrant(200, 250, -1)))
         if offset == 60:
             return states[1:]
         if offset == 80:
-            return np.vstack((states, [30, 30, 1, 1]))
+            return np.vstack((states, entrant(30, 30, 1)))
     return states
 
 
 def _trajectory(
-    scenario: str, scans: int, acceleration_std: float, rng: np.random.Generator
+    scenario: str,
+    scans: int,
+    acceleration_std: float,
+    rng: np.random.Generator,
+    dimensions: int,
 ) -> list[NDArray[np.float64]]:
     """Simulate one-second intervals with independent acceleration on each axis."""
 
@@ -95,22 +104,28 @@ def _trajectory(
         for offset in offsets:
             # One acceleration draw drives both position and velocity. The
             # average velocity gives the displacement for either sign of dt.
-            acceleration = rng.normal(0.0, acceleration_std, (len(states), 2))
-            velocity = states[:, 2:] + dt * acceleration
-            position = states[:, :2] + dt * (states[:, 2:] + velocity) / 2
+            acceleration = rng.normal(0.0, acceleration_std, (len(states), dimensions))
+            velocity = states[:, dimensions:] + dt * acceleration
+            position = states[:, :dimensions] + dt * (states[:, dimensions:] + velocity) / 2
             states = _change_targets(np.column_stack((position, velocity)), scenario, offset)
             frames.append(states)
         return frames
 
+    initial = _PROXIMITY if scenario == "proximity" else _SEPARATED
+    if dimensions == 3:
+        if scenario == "proximity":
+            z, vz = [15, 19, 12, 14], [1.4, 1.6, 1.5, 1.7]
+        else:
+            z, vz = [220, 100, 80, 190], [-0.8, 0.6, 1.0, -0.5]
+        initial = np.column_stack((initial[:, :2], z, initial[:, 2:], vz))
     if scenario in ("separated", "varying", "proximity"):
-        initial = _PROXIMITY if scenario == "proximity" else _SEPARATED
         return propagate(initial, range(scans))
 
     # Anchor the encounter exactly. Generate the past with dt = -1 so that
     # velocities point in the direction of travel throughout the crossing.
     middle = scans // 2
-    encounter = _SEPARATED.copy()
-    encounter[:, :2] = 150.0
+    encounter = initial.copy()
+    encounter[:, :dimensions] = 150.0
     if scenario == "multiple-changes":
         encounter[:, :2] = [[155, 155], [150, 150], [140, 140], [145, 145]]
     before = propagate(encounter, range(-1, -middle - 1, -1))
@@ -127,14 +142,17 @@ def generate_scenario(
     detection_probability: float = 0.9,
     acceleration_std: float = 0.1,
     measurement_std: float = 1.0,
+    dimensions: int = 2,
 ) -> list[Scan]:
     """Create a reproducible sequence of truth and point measurements.
 
     Each target produces at most one observation per scan. Clutter has a
-    Poisson count with mean `clutter_rate` and uniform positions in [0, 300]².
+    Poisson count with mean `clutter_rate` and uniform coordinates in [0, 300].
     Changing sensor settings leaves the simulated target paths unchanged.
     For crossing scenarios the encounter is at zero-based frame `scans // 2`.
     """
+    if type(dimensions) is not int or dimensions not in (2, 3):
+        raise ValueError("dimensions must be 2 or 3")
     if scenario not in SCENARIOS:
         raise ValueError(f"Unknown scenario {scenario!r}. Choose from {', '.join(SCENARIOS)}.")
     if not isinstance(scans, (int, np.integer)) or isinstance(scans, bool) or scans < 1:
@@ -155,11 +173,15 @@ def generate_scenario(
         np.random.default_rng(child) for child in np.random.SeedSequence(seed).spawn(5)
     )
     frames = []
-    for truth in _trajectory(scenario, int(scans), acceleration_std, motion):
+    for truth in _trajectory(scenario, int(scans), acceleration_std, motion, dimensions):
         detected = detection.random(len(truth)) < detection_probability
-        positions = truth[:, :2] + noise.normal(0.0, measurement_std, (len(truth), 2))
+        positions = truth[:, :dimensions] + noise.normal(
+            0.0, measurement_std, (len(truth), dimensions)
+        )
         observations = positions[detected]
-        clutter = clutter_rng.uniform(0.0, 300.0, (clutter_rng.poisson(clutter_rate), 2))
+        clutter = clutter_rng.uniform(
+            0.0, 300.0, (clutter_rng.poisson(clutter_rate), dimensions)
+        )
         measurements = np.vstack((observations, clutter))
         shuffle.shuffle(measurements)
         frames.append(Scan(truth, observations, clutter, measurements))

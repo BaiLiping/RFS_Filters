@@ -48,16 +48,17 @@ class PMB:
         """Propagate the Poisson and Bernoulli parts and add the birth intensity."""
         transition, noise = motion(self.model, dt)
         survival = self.model.survival_probability
-        self.poisson = propagate(self.poisson, survival, transition, noise)
-        self.poisson.extend(births(self.model, detections, self.initial))
+        newborn = births(self.model, detections, self.initial)
+        self.poisson = propagate(self.poisson, survival, transition, noise) + newborn
         self.tracks = [t.predict(survival, transition, noise) for t in self.tracks]
         self.initial = False
 
     def update(self, detections: Sequence[Detection]) -> None:
         """A measurement can belong to an existing track, a new target or clutter."""
-        xy = positions(detections)
+        observations = positions(detections, self.model.dimensions)
         choices = [
-            alternatives(t, detections, xy, self.model, self.params) for t in self.tracks
+            alternatives(t, detections, observations, self.model, self.params)
+            for t in self.tracks
         ]
         new_weights, newborn = new_targets(
             self.poisson, detections, self.model, self.params, self.ids

@@ -3,7 +3,7 @@
 [Get started](../README.md#get-started) · [Filter guide](../docs/filters.md) · [Simulation](../simulation/README.md)
 
 The [runner](tracking.py) takes precomputed detections
-in the global coordinate frame. It estimates planar position and velocity and
+in the global coordinate frame. It estimates planar position and velocity by default and
 writes a [nuScenes tracking submission](https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/eval/tracking/README.md#results-format).
 Detector training, inference from raw sensor data and benchmark submission are
 outside this workflow.
@@ -38,6 +38,14 @@ The [timeline](examples/dataset_info.json) and
 A car moving at 2 m/s is last seen at x = 11 m before a 0.4 s gap.
 At `frame-2` the detector supplies `[]`. The default GNN-PMB tracker predicts
 x = 11.8 m and keeps ID `street_car_1`. There are four output boxes.
+
+### Track height as well
+
+Add `--dimensions 3` to the command above to track xyz and estimate vertical
+velocity. The detector provides two velocity components, so new states start
+with zero vertical speed. The output uses the filtered height and preserves the
+two-component velocity format. The labeler also uses xyz for distance checks.
+The reference results on this page use the default planar tracker.
 
 ## Run on nuScenes mini
 
@@ -126,12 +134,12 @@ Small numerical differences can change close assignments and track IDs.
    `--nms-iou 0.5` suppresses lower-scoring boxes of the same class above
    that upright 3D overlap. Suppression is disabled by default.
 3. **Update one tracker per scene and class.** Detector velocity initializes
-   a new state. Later updates use xy observations and the measured time
+   a new state. Later updates use xy or xyz observations and the measured time
    between samples. The RFS filters use a birth component at each retained
    detection. This is a measurement-driven initialization heuristic.
 4. **Write boxes.** The [box adapter](boxes.py) uses
-   filtered xy and velocity. Elevation, size, rotation and score come from
-   a representative detector box. In a mixture the strongest component
+   filtered position and planar velocity. Size, rotation, score and, in 2D,
+   elevation come from a representative detector box. In a mixture the strongest component
    supplies that box, including a previous box when a miss dominates.
    Track IDs include scene and class. The output retains the 500 highest
    scores per sample at most.
@@ -152,7 +160,8 @@ command-line overrides.
 | --- | --- |
 | `measurement_std`, `acceleration_std` | Per-axis standard deviations in m and m/s². |
 | `detection_probability`, `survival_probability` | Per-scan probabilities. A nonzero miss probability is required. |
-| `clutter_rate`, `gate` | Mean false detections per 10,000 m² and a squared Mahalanobis gate. |
+| `dimensions`, `clutter_height` | 2 or 3 axes. The 3D reference volume uses a configurable vertical span of 10 m by default. |
+| `clutter_rate`, `gate` | Mean false detections in the 100 m × 100 m area or corresponding volume, and a squared Mahalanobis gate. |
 | `birth_rate`, `birth_position_std` | Expected birth mass per detection and its spatial spread in m. |
 | `extraction_threshold` | GM-PHD component mass or PMB-family existence threshold. GM-CPHD uses its count distribution. |
 | `confidence_threshold`, `use_score_as_pd` | PMB-family options for high-confidence births and using detector scores as detection probabilities. |

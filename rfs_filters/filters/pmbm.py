@@ -64,8 +64,8 @@ class PMBM:
         """Propagate unseen targets and every distinct surviving local hypothesis."""
         transition, noise = motion(self.model, dt)
         survival = self.model.survival_probability
-        self.poisson = propagate(self.poisson, survival, transition, noise)
-        self.poisson.extend(births(self.model, detections, self.initial))
+        newborn = births(self.model, detections, self.initial)
+        self.poisson = propagate(self.poisson, survival, transition, noise) + newborn
 
         predicted = {}
         for parent in self.hypotheses:
@@ -85,13 +85,13 @@ class PMBM:
         )
         self.poisson = undetected(self.poisson, self.model, self.params)
 
-        xy = positions(detections)
+        observations = positions(detections, self.model.dimensions)
         choices = {}
         for parent in self.hypotheses:
             for track in parent.tracks:
                 if track not in choices:
                     choices[track] = alternatives(
-                        track, detections, xy, self.model, self.params
+                        track, detections, observations, self.model, self.params
                     )
 
         # Each generator yields decreasing log weights. A lazy merge gets the

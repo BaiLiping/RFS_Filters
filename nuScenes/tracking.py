@@ -36,8 +36,9 @@ class Labeler:
         labels = {}
         if self.previous and estimates:
             ids = list(self.previous)
-            predicted = [x[:2] + dt * x[2:] for x in self.previous.values()]
-            distances = cdist(predicted, [e.mean[:2] for e in estimates])
+            d = len(estimates[0].mean) // 2
+            predicted = [x[:d] + dt * x[d:] for x in self.previous.values()]
+            distances = cdist(predicted, [e.mean[:d] for e in estimates])
             rows, columns = linear_sum_assignment(np.minimum(distances, 2.0))
             for i, j in zip(rows, columns, strict=True):
                 if distances[i, j] < 2.0:

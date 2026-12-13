@@ -30,6 +30,9 @@ def main() -> None:
         metavar="NAME",
         help="Choose " + ", ".join(SCENARIOS) + " (default crossing)",
     )
+    parser.add_argument(
+        "--dimensions", type=int, choices=(2, 3), default=2, help="Cartesian axes (default 2)"
+    )
     parser.add_argument("--scans", type=int, default=101, help="Frames per trial (default 101)")
     parser.add_argument(
         "--trials", type=int, default=1, help="Independent Monte Carlo trials (default 1)"
@@ -70,11 +73,12 @@ def main() -> None:
                 seed=args.seed + i,
                 scans=args.scans,
                 clutter_rate=args.clutter_rate,
+                dimensions=args.dimensions,
             )
             for i in range(args.trials)
         ]
         print(
-            f"{args.scenario} | {args.scans} scan{'s' if args.scans > 1 else ''} | "
+            f"{args.scenario} | {args.dimensions}D | {args.scans} scan{'s' if args.scans > 1 else ''} | "
             f"{args.trials} trial{'s' if args.trials > 1 else ''} | first seed {args.seed}"
         )
         print("Filter       Mean GOSPA (m)")

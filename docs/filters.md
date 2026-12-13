@@ -9,20 +9,55 @@ then compare what the other filters do with the same uncertainty.
 ## What goes into a scan?
 
 A [Detection](../rfs_filters/model.py) carries position in metres and optional
-velocity and score. Every filter uses a constant-velocity state
-`[x, y, vx, vy]` and updates it with xy observations. An elapsed interval
+velocity and score. Every filter uses a constant-velocity state and
+updates it with position observations. An elapsed interval
 `dt` is measured in seconds. A scan with zero observations still advances time.
 
 The [Gaussian routines](../rfs_filters/util/gaussian.py) predict motion,
 project the state into measurement space, and compute one likelihood per
 observation. A gate rejects observations beyond a threshold in **squared
-Mahalanobis distance**. With model covariance `R`, pass the two variances on
+Mahalanobis distance**. With model covariance `R`, pass the variances on
 its diagonal as `measurement_variance`. The process model uses an acceleration
 standard deviation. Survival and detection probabilities apply once per scan.
 
 An [Estimate](../rfs_filters/model.py) contains a copy of the posterior mean,
 an optional integer track ID, a weight and representative observation metadata.
 The meaning of the weight depends on the filter family.
+
+### Choosing the dimension
+
+Set the spatial dimension on the model when you create the tracker.
+
+| Model | Observations | State | Clutter density per scan |
+| --- | --- | --- | --- |
+| `Model()` | x, y | x, y, vx, vy | per m² |
+| `Model(dimensions=3)` | x, y, z | x, y, z, vx, vy, vz | per m³ |
+
+Use keyword arguments for `z` and `vz`. Planar tracking ignores the height
+fields. Spatial tracking requires finite heights even on the first scan.
+Each specified centre, velocity and variance tuple must have one entry per
+axis. With empty centres the measurement-driven birth uses each detection's
+position and velocity. Omitted velocities are zero.
+
+```python
+from rfs_filters import BirthModel, Model, make_filter
+from rfs_filters.util.gospa import calculate_gospa
+
+model = Model(
+    dimensions=3,
+    measurement_variance=(1.0, 1.0, 0.25),
+    birth=BirthModel(centers=((5, 10, 4), (20, 10, 8)), position_std=3),
+    clutter_density=2 / (50 * 50 * 20),
+)
+tracker = make_filter("pmbm", model=model)
+score = calculate_gospa([[0, 0, 4]], [[0, 0, 7, 0, 0, 1]], dimensions=3)
+assert score.distance == 3
+```
+
+The default clutter density is ten false hits per 300 m square or cube.
+Choose a gate for the measurement dimension. For a Gaussian innovation,
+the squared Mahalanobis distance follows a chi-squared distribution with one degree of freedom per observed axis.
+A 99% gate is about 11.34 in 3D and 9.21 in 2D.
 
 ## Tracks and associations
 
