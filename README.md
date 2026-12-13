@@ -13,7 +13,12 @@ The **October 2022 validation run** recorded **0.761 AMOTA** and **0.562 m AMOTP
 over **6,019 samples**. Buses had the highest tracking accuracy (0.873 AMOTA).
 Cars had the smallest position error (0.339 m AMOTP).
 
-[![Archived nuScenes validation results for seven classes, with 78.5% recall and 602 ID switches. Open the full table.](nuScenes/results/val.svg)](nuScenes/results/README.md#full-validation)
+<a href="nuScenes/results/README.md#full-validation">
+  <picture>
+    <source media="(max-width: 950px)" srcset="nuScenes/results/val-compact.svg">
+    <img alt="Archived nuScenes validation results for seven classes, with 78.5% recall and 602 ID switches. Open the full table." src="nuScenes/results/val.svg">
+  </picture>
+</a>
 
 The [archived log](https://bailiping.com/multitarget-tracking/assets/validation-results.txt)
 does not identify the exact detector checkpoint or all tracker settings.

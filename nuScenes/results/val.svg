@@ -4,16 +4,16 @@
 <rect width="900" height="456" rx="14" fill="#f3f7fa"/>
 <path d="M0 14 Q0 0 14 0 H886 Q900 0 900 14 V138 H0 Z" fill="#102f40"/>
 <g font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#18374a">
-<text x="30" y="34" font-weight="bold" fill="#9aebd2">nuScenes  /  val</text>
-<text x="870" y="34" text-anchor="end" fill="#e1edf3">Archived run  ·  6,019 samples  ·  12 October 2022</text>
+<text x="30" y="34" font-size="18" font-weight="bold" fill="#9aebd2">nuScenes  /  val</text>
+<text x="870" y="34" font-size="18" text-anchor="end" fill="#e1edf3">Archived run  ·  6,019 samples  ·  12 October 2022</text>
 <text x="30" y="87" fill="#ffffff" font-size="40" font-weight="bold">0.761</text>
-<text x="30" y="115" fill="#d2e3eb">AMOTA</text>
+<text x="30" y="115" font-size="18" fill="#d2e3eb">AMOTA</text>
 <text x="250" y="87" fill="#ffffff" font-size="40" font-weight="bold">0.562 m</text>
-<text x="250" y="115" fill="#d2e3eb">AMOTP</text>
+<text x="250" y="115" font-size="18" fill="#d2e3eb">AMOTP</text>
 <text x="484" y="87" fill="#ffffff" font-size="40" font-weight="bold">78.5%</text>
-<text x="484" y="115" fill="#d2e3eb">Recall</text>
+<text x="484" y="115" font-size="18" fill="#d2e3eb">Recall</text>
 <text x="704" y="87" fill="#ffffff" font-size="40" font-weight="bold">602</text>
-<text x="704" y="115" fill="#d2e3eb">ID switches</text>
+<text x="704" y="115" font-size="18" fill="#d2e3eb">ID switches</text>
 <text x="30" y="175" font-weight="bold">Class</text>
 <text x="175" y="175" font-weight="bold" fill="#006956">AMOTA ↑</text>
 <text x="545" y="175" font-weight="bold" fill="#185c9c">AMOTP (m) ↓</text>

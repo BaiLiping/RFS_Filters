@@ -36,7 +36,8 @@ def test_archived_figure_matches_the_seven_class_results():
     total = by_class.pop("overall")
     assert set(by_class) == set(CLASSES)
     assert sum(int(row["IDS"]) for row in by_class.values()) == int(total["IDS"])
-    assert render(rows) == (RESULTS / "val.svg").read_text(encoding="utf-8")
+    for compact, filename in [(False, "val.svg"), (True, "val-compact.svg")]:
+        assert render(rows, compact=compact) == (RESULTS / filename).read_text(encoding="utf-8")
 
 
 def test_mini_results_cover_the_same_samples_for_every_filter():

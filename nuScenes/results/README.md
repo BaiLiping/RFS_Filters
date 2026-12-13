@@ -20,7 +20,10 @@ covers 6,019 samples from the `v1.0-trainval` validation split on October 12,
 This score belongs to the original experiment. It has not been reproduced with
 the current implementation.
 
-![Tracking accuracy and position error by class on the full validation split](val.svg)
+<picture>
+  <source media="(max-width: 950px)" srcset="val-compact.svg">
+  <img alt="Tracking accuracy and position error by class on the full validation split" src="val.svg">
+</picture>
 
 | Class | AMOTA ↑ | AMOTP (m) ↓ | Recall ↑ | ID switches ↓ |
 | --- | ---: | ---: | ---: | ---: |
@@ -40,7 +43,8 @@ depend on how often each class appears.
 [Download the full validation table](val.csv) to inspect all 17 reported metrics.
 The values retain the precision of the archived log. Run
 `python nuScenes/results/plot.py` from the repository root to regenerate the
-figure from this CSV. The two bar scales run from 0 to 1 and 0 to 1 m.
+wide and compact charts from this CSV. Both versions use scales of 0 to 1
+for AMOTA and 0 to 1 m for AMOTP.
 For the metric definitions, see the [official nuScenes tracking protocol](https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/eval/tracking/README.md#evaluation-metrics).
 
 ## Mini validation
