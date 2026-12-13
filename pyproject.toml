@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rfs-filters"
-version = "0.1.0"
+version = "1.1"
 description = "Point-target tracking filters for synthetic experiments and nuScenes detections"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,6 +26,7 @@ dev = ["pytest>=7", "ruff>=0.9", "build>=1.2"]
 
 [project.urls]
 Repository = "https://github.com/BaiLiping/RFS_Filters"
+Releases = "https://github.com/BaiLiping/RFS_Filters/releases"
 "Project page" = "https://bailiping.com/multitarget-tracking/"
 
 [project.scripts]

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use RFS Filters in your research, please cite this software."
+type: software
+title: "RFS Filters"
+authors:
+  - family-names: Bai
+    given-names: Liping
+version: "1.1"
+date-released: "2026-12-13"
+license: MIT
+repository-code: "https://github.com/BaiLiping/RFS_Filters"
+url: "https://github.com/BaiLiping/RFS_Filters/releases/tag/v1.1"
+keywords:
+  - multi-object tracking
+  - random finite sets
+  - data association
+  - nuScenes

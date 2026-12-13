@@ -1,5 +1,8 @@
 # RFS Filters
 
+[Version 1.1 · Downloads and release notes](https://github.com/BaiLiping/RFS_Filters/releases/tag/v1.1) ·
+[Cite this software](CITATION.cff) · [MIT License](LICENSE)
+
 Follow a set of moving targets through clutter, missed observations and crossings.
 This Python package puts classical data association and random finite set (RFS)
 filters behind the same one-scan interface. Each algorithm lives in one file.
@@ -114,6 +117,9 @@ This release replaces the original experiment scripts. The
 [archived revision](https://github.com/BaiLiping/RFS_Filters/tree/51c2ba97fbc2a855f363089aff9ec24f2a5009fb)
 preserves the historical implementations and results. The new defaults and
 numerical fixes change some outputs. See [what changed](docs/filters.md#moving-from-the-original-scripts).
+
+If you use this version in a paper, cite Liping Bai, *RFS Filters*, version 1.1
+(2026). The [citation file](CITATION.cff) includes the versioned release URL.
 
 Liping Bai's code is released under the [MIT License](LICENSE).
 The original work drew on Ángel F. García-Fernández's

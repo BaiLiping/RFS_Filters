@@ -1,3 +1,4 @@
+include CITATION.cff
 recursive-include docs *.md *.png
 recursive-include examples *.json
 recursive-include tests *.py
