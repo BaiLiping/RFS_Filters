@@ -4,7 +4,7 @@
 
 Run one experiment with several filters to give them identical target paths,
 missed detections, clutter and measurement order. Within a trial the trackers
-see only shuffled positions. Ground truth stays in the scorer.
+see only shuffled observations. Ground truth stays in the scorer.
 
 ```bash
 rfs-simulate --scenario crossing --filters all --scans 101 \
@@ -32,6 +32,25 @@ The crossing is at (150, 150, 150) m. Clutter occupies a 300 m cube.
 The resulting states have columns `[x, y, z, vx, vy, vz]`. GOSPA includes
 height. Spatial CSVs add a `dimensions` column. Without this option the
 runner uses the original planar experiment and CSV format.
+
+### Simulate range and bearing
+
+```bash
+rfs-simulate --measurement-model range-bearing --dimensions 3 --filters pmbm pmb \
+  --seed 7 --output results/bearings.csv --plot results/bearings.png
+```
+
+Use either dimension with `--measurement-model range-bearing`. The sensor
+is at the origin and faces +x. Noise is applied directly to range (1 m
+standard deviation), azimuth (1°) and, in 3D, elevation (1°). Clutter is
+uniform over range from zero to the diagonal of the 300 m square or cube,
+azimuth from −π to π, and elevation from −π/2 to π/2 in 3D.
+
+The trial's measurement rows contain metres and radians. The figure
+converts them back to Cartesian positions for display and focuses on the
+target region. GOSPA still uses Euclidean position error in metres.
+The [sensor guide](../docs/filters.md#range-and-bearing) explains the
+likelihood units and linearization. nuScenes detector boxes stay Cartesian.
 
 ## Choose a scenario
 

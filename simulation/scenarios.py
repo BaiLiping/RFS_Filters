@@ -5,6 +5,9 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from rfs_filters.model import Model
+from rfs_filters.util.range_bearing import observe, wrap
+
 SCENARIOS = (
     "separated",
     "crossing",
@@ -38,7 +41,8 @@ class Scan:
     """One simulation frame. Only the shuffled measurements go to the tracker.
 
     Truth holds one [position, velocity] row per target. Observations are the
-    noisy positions of detected targets. Empty arrays retain their width.
+    noisy measurements of detected targets in sensor units. Empty arrays
+    retain their width.
     """
 
     truth: NDArray[np.float64]
@@ -143,11 +147,13 @@ def generate_scenario(
     acceleration_std: float = 0.1,
     measurement_std: float = 1.0,
     dimensions: int = 2,
+    measurement_model: str = "cartesian",
+    angle_std: float = np.pi / 180,
 ) -> list[Scan]:
     """Create a reproducible sequence of truth and point measurements.
 
     Each target produces at most one observation per scan. Clutter has a
-    Poisson count with mean `clutter_rate` and uniform coordinates in [0, 300].
+    Poisson count with mean `clutter_rate` and uniform coordinates in sensor space.
     Changing sensor settings leaves the simulated target paths unchanged.
     For crossing scenarios the encounter is at zero-based frame `scans // 2`.
     """
@@ -163,6 +169,7 @@ def generate_scenario(
         ("clutter_rate", clutter_rate),
         ("acceleration_std", acceleration_std),
         ("measurement_std", measurement_std),
+        ("angle_std", angle_std),
     ):
         if not np.isfinite(value) or value < 0:
             raise ValueError(f"{name} must be finite and nonnegative")
@@ -172,15 +179,29 @@ def generate_scenario(
     motion, detection, noise, clutter_rng, shuffle = (
         np.random.default_rng(child) for child in np.random.SeedSequence(seed).spawn(5)
     )
+    sensor = Model(dimensions=dimensions, measurement_model=measurement_model)
+    if measurement_model == "range-bearing":
+        low = [0.0, -np.pi, -np.pi / 2][:dimensions]
+        high = [300 * np.sqrt(dimensions), np.pi, np.pi / 2][:dimensions]
+        std = [measurement_std] + [angle_std] * (dimensions - 1)
+    else:
+        low, high, std = 0.0, 300.0, measurement_std
     frames = []
     for truth in _trajectory(scenario, int(scans), acceleration_std, motion, dimensions):
         detected = detection.random(len(truth)) < detection_probability
-        positions = truth[:, :dimensions] + noise.normal(
-            0.0, measurement_std, (len(truth), dimensions)
-        )
-        observations = positions[detected]
+        positions = truth[:, :dimensions]
+        if measurement_model == "range-bearing":
+            positions = observe(positions, sensor)
+        noisy = positions + noise.normal(0.0, std, positions.shape)
+        if measurement_model == "range-bearing":
+            noisy[:, 1] = wrap(noisy[:, 1])
+            # Discard out-of-domain reports from the sensor.
+            detected &= noisy[:, 0] > 0
+            if dimensions == 3:
+                detected &= np.abs(noisy[:, 2]) < np.pi / 2
+        observations = noisy[detected]
         clutter = clutter_rng.uniform(
-            0.0, 300.0, (clutter_rng.poisson(clutter_rate), dimensions)
+            low, high, (clutter_rng.poisson(clutter_rate), dimensions)
         )
         measurements = np.vstack((observations, clutter))
         shuffle.shuffle(measurements)

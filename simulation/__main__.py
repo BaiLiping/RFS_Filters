@@ -31,7 +31,13 @@ def main() -> None:
         help="Choose " + ", ".join(SCENARIOS) + " (default crossing)",
     )
     parser.add_argument(
-        "--dimensions", type=int, choices=(2, 3), default=2, help="Cartesian axes (default 2)"
+        "--dimensions", type=int, choices=(2, 3), default=2, help="Spatial axes (default 2)"
+    )
+    parser.add_argument(
+        "--measurement-model",
+        choices=("cartesian", "range-bearing"),
+        default="cartesian",
+        help="Sensor coordinates (default cartesian)",
     )
     parser.add_argument("--scans", type=int, default=101, help="Frames per trial (default 101)")
     parser.add_argument(
@@ -74,11 +80,12 @@ def main() -> None:
                 scans=args.scans,
                 clutter_rate=args.clutter_rate,
                 dimensions=args.dimensions,
+                measurement_model=args.measurement_model,
             )
             for i in range(args.trials)
         ]
         print(
-            f"{args.scenario} | {args.dimensions}D | {args.scans} scan{'s' if args.scans > 1 else ''} | "
+            f"{args.scenario} | {args.dimensions}D {args.measurement_model} | {args.scans} scan{'s' if args.scans > 1 else ''} | "
             f"{args.trials} trial{'s' if args.trials > 1 else ''} | first seed {args.seed}"
         )
         print("Filter       Mean GOSPA (m)")

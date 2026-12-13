@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from ..model import Detection, Estimate, Model, PMBParameters
+from ..model import Estimate, Model, Observation, PMBParameters
 from .gaussian import Gaussian, moment_match, predict, project
 from .mixture import Component, measurement_table
 
@@ -55,7 +55,7 @@ def _miss_probability(state: Gaussian, model: Model, params: PMBParameters) -> f
 
 def alternatives(
     track: Bernoulli,
-    detections: Sequence[Detection],
+    detections: Sequence[Observation],
     observations: np.ndarray,
     model: Model,
     params: PMBParameters,
@@ -82,7 +82,7 @@ def alternatives(
 
 def new_targets(
     poisson: Sequence[Component],
-    detections: Sequence[Detection],
+    detections: Sequence[Observation],
     model: Model,
     params: PMBParameters,
     ids: Iterator[int],

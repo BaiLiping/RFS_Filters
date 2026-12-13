@@ -5,9 +5,9 @@ from itertools import count
 
 import numpy as np
 
-from ..model import Detection, Estimate, Model, PMBParameters
+from ..model import Estimate, Model, Observation, PMBParameters
 from ..util.bernoulli import Alternatives, Bernoulli, alternatives, new_targets, undetected
-from ..util.gaussian import moment_match, motion, positions
+from ..util.gaussian import measurements, moment_match, motion
 from ..util.mixture import Component, births, propagate
 
 
@@ -38,13 +38,13 @@ class PMB:
         self.ids = count(1)
         self.initial = True
 
-    def step(self, detections: Sequence[Detection], dt: float = 1.0) -> list[Estimate]:
+    def step(self, detections: Sequence[Observation], dt: float = 1.0) -> list[Estimate]:
         """Run prediction, association, track-oriented reduction and extraction."""
         self.predict(detections, dt)
         self.update(detections)
         return self.extract_states()
 
-    def predict(self, detections: Sequence[Detection], dt: float) -> None:
+    def predict(self, detections: Sequence[Observation], dt: float) -> None:
         """Propagate the Poisson and Bernoulli parts and add the birth intensity."""
         transition, noise = motion(self.model, dt)
         survival = self.model.survival_probability
@@ -53,9 +53,9 @@ class PMB:
         self.tracks = [t.predict(survival, transition, noise) for t in self.tracks]
         self.initial = False
 
-    def update(self, detections: Sequence[Detection]) -> None:
+    def update(self, detections: Sequence[Observation]) -> None:
         """A measurement can belong to an existing track, a new target or clutter."""
-        observations = positions(detections, self.model.dimensions)
+        observations = measurements(detections, self.model)
         choices = [
             alternatives(t, detections, observations, self.model, self.params)
             for t in self.tracks

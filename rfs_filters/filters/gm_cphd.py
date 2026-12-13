@@ -6,7 +6,7 @@ import numpy as np
 from scipy.special import gammaln, logsumexp
 from scipy.stats import binom, poisson
 
-from ..model import Detection, Estimate, Model
+from ..model import Estimate, Model, Observation
 from ..util.gaussian import motion
 from ..util.mixture import (
     Component,
@@ -51,7 +51,7 @@ class GMCPHD:
         # Row i, column n is the chance that i of n targets survive.
         self.survival = binom.pmf(self.counts[:, None], self.counts, model.survival_probability)
 
-    def step(self, detections: Sequence[Detection], dt: float = 1.0) -> list[Estimate]:
+    def step(self, detections: Sequence[Observation], dt: float = 1.0) -> list[Estimate]:
         """Predict and correct the count and intensity together, then reduce the mixture."""
         predicted, prior = self.predict(detections, dt)
         updated, self.cardinality = self.update(predicted, prior, detections)
@@ -75,7 +75,7 @@ class GMCPHD:
         return [Component(expected * (c.weight / mass), c.state) for c in mixture]
 
     def predict(
-        self, detections: Sequence[Detection], dt: float
+        self, detections: Sequence[Observation], dt: float
     ) -> tuple[list[Component], np.ndarray]:
         """Convolve the binomial survivor count with the Poisson birth count."""
         transition, noise = motion(self.model, dt)
@@ -94,7 +94,7 @@ class GMCPHD:
         return self.match_count(surviving + newborn, predicted), predicted
 
     def update(
-        self, predicted: list[Component], prior: np.ndarray, detections: Sequence[Detection]
+        self, predicted: list[Component], prior: np.ndarray, detections: Sequence[Observation]
     ) -> tuple[list[Component], np.ndarray]:
         """Allocate posterior count between undetected targets and each measurement."""
         mass = sum(c.weight for c in predicted)

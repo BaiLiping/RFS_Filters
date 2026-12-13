@@ -8,10 +8,10 @@ from math import exp, log
 
 import numpy as np
 
-from ..model import Detection, Estimate, Model, PMBParameters
+from ..model import Estimate, Model, Observation, PMBParameters
 from ..util.assignment import assignment_costs, ranked_assignments
 from ..util.bernoulli import Alternatives, Bernoulli, alternatives, new_targets, undetected
-from ..util.gaussian import motion, positions
+from ..util.gaussian import measurements, motion
 from ..util.mixture import Component, births, propagate
 
 
@@ -54,13 +54,13 @@ class PMBM:
         self.ids = count(1)
         self.initial = True
 
-    def step(self, detections: Sequence[Detection], dt: float = 1.0) -> list[Estimate]:
+    def step(self, detections: Sequence[Observation], dt: float = 1.0) -> list[Estimate]:
         """Run one scan and report the tracks in the most probable global hypothesis."""
         self.predict(detections, dt)
         self.update(detections)
         return self.extract_states()
 
-    def predict(self, detections: Sequence[Detection], dt: float) -> None:
+    def predict(self, detections: Sequence[Observation], dt: float) -> None:
         """Propagate unseen targets and every distinct surviving local hypothesis."""
         transition, noise = motion(self.model, dt)
         survival = self.model.survival_probability
@@ -78,14 +78,14 @@ class PMBM:
         ]
         self.initial = False
 
-    def update(self, detections: Sequence[Detection]) -> None:
+    def update(self, detections: Sequence[Observation]) -> None:
         """Build the local hypotheses once, then rank globally feasible combinations."""
         new_weights, newborn = new_targets(
             self.poisson, detections, self.model, self.params, self.ids
         )
         self.poisson = undetected(self.poisson, self.model, self.params)
 
-        observations = positions(detections, self.model.dimensions)
+        observations = measurements(detections, self.model)
         choices = {}
         for parent in self.hypotheses:
             for track in parent.tracks:

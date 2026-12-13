@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from rfs_filters.filters import canonical_name, make_filter
-from rfs_filters.model import BirthModel, Detection, Model
+from rfs_filters.model import BirthModel, Detection, Model, RangeBearing
 from rfs_filters.util.gospa import GOSPA, calculate_gospa
 
 from .scenarios import Scan, generate_scenario
@@ -24,14 +24,23 @@ class Trial:
     estimates: dict[str, list[np.ndarray]]
     scores: dict[str, list[GOSPA]]
     bp_converged: list[bool]  # One flag per scan when running PMB, otherwise empty.
+    measurement_model: str = "cartesian"
 
 
-def simulation_filter(name: str, clutter_rate: float = 10.0, dimensions: int = 2):
+def simulation_filter(
+    name: str,
+    clutter_rate: float = 10.0,
+    dimensions: int = 2,
+    measurement_model: str = "cartesian",
+):
     """Build broad birth priors over a 300 m square or cube."""
     name = canonical_name(name)
     # A clutter-free experiment still needs a nonzero likelihood for the
     # clutter alternative in the association and cardinality calculations.
-    density = max(clutter_rate, 1e-9) / 300**dimensions
+    volume = 300**dimensions
+    if measurement_model == "range-bearing":
+        volume = 300 * np.sqrt(dimensions) * 2 * np.pi ** (dimensions - 1)
+    density = max(clutter_rate, 1e-9) / volume
     center = (100.0,) * dimensions
     gate = inf
     if name == "gm-phd":
@@ -48,7 +57,13 @@ def simulation_filter(name: str, clutter_rate: float = 10.0, dimensions: int = 2
     else:
         birth = None
         gate = 4.0
-    model = Model(dimensions=dimensions, birth=birth, clutter_density=density, gate=gate)
+    model = Model(
+        dimensions=dimensions,
+        birth=birth,
+        clutter_density=density,
+        gate=gate,
+        measurement_model=measurement_model,
+    )
     if dimensions == 3 and name == "pmb":
         # Lower clutter per unit volume can slow BP at the four-way crossing.
         return make_filter(name, model=model, max_iterations=10_000)
@@ -64,15 +79,23 @@ def run_trial(
     seed: int = 0,
     clutter_rate: float = 10.0,
     dimensions: int = 2,
+    measurement_model: str = "cartesian",
 ) -> Trial:
     """Generate one scan sequence and run fresh trackers without exposing the truth."""
     if not filters:
         raise ValueError("Select at least one filter")
     frames = generate_scenario(
-        scenario, scans, seed, clutter_rate=clutter_rate, dimensions=dimensions
+        scenario,
+        scans,
+        seed,
+        clutter_rate=clutter_rate,
+        dimensions=dimensions,
+        measurement_model=measurement_model,
     )
     trackers = {
-        canonical_name(name): simulation_filter(name, clutter_rate, dimensions)
+        canonical_name(name): simulation_filter(
+            name, clutter_rate, dimensions, measurement_model
+        )
         for name in filters
     }
     estimates = {name: [] for name in trackers}
@@ -80,7 +103,9 @@ def run_trial(
     bp_converged = []
     for frame in frames:
         detections = [
-            Detection(row[0], row[1], z=row[2] if dimensions == 3 else None)
+            RangeBearing(*row)
+            if measurement_model == "range-bearing"
+            else Detection(row[0], row[1], z=row[2] if dimensions == 3 else None)
             for row in frame.measurements
         ]
         for name, tracker in trackers.items():
@@ -92,7 +117,7 @@ def run_trial(
             )
             estimates[name].append(states)
             scores[name].append(calculate_gospa(frame.truth, states, dimensions=dimensions))
-    return Trial(seed, frames, estimates, scores, bp_converged)
+    return Trial(seed, frames, estimates, scores, bp_converged, measurement_model)
 
 
 def mean_distances(trials: Sequence[Trial], name: str) -> np.ndarray:
@@ -107,7 +132,12 @@ def write_metrics(
 ) -> None:
     """Store the unaveraged scores. Every row can be traced to its seed and scan."""
     # Preserve the original CSV schema for planar experiments.
-    spatial = trials[0].frames[0].measurements.shape[1] == 3
+    dimensions = trials[0].frames[0].measurements.shape[1]
+    additional = {}
+    if dimensions == 3 or trials[0].measurement_model != "cartesian":
+        additional["dimensions"] = dimensions
+    if trials[0].measurement_model != "cartesian":
+        additional["measurement_model"] = trials[0].measurement_model
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
@@ -126,7 +156,7 @@ def write_metrics(
                 "missed_sq",
                 "false_sq",
                 "bp_converged",
-                *(["dimensions"] if spatial else []),
+                *additional.keys(),
             ]
         )
         for trial in trials:
@@ -148,6 +178,6 @@ def write_metrics(
                             score.missed,
                             score.false,
                             trial.bp_converged[i] if name == "pmb" else None,
-                            *([3] if spatial else []),
+                            *additional.values(),
                         ]
                     )

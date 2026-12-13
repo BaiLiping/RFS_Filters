@@ -4,8 +4,8 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from ..model import Detection, Estimate, Model
-from ..util.gaussian import Projection
+from ..model import Estimate, Model, Observation
+from ..util.gaussian import Prediction
 from ..util.tracks import TrackBank, association_odds, predict_tracks
 
 
@@ -18,7 +18,7 @@ class PDA:
         self.model = model
         self.bank = TrackBank(confirmation_hits, max_misses)
 
-    def step(self, detections: Sequence[Detection], dt: float = 1.0) -> list[Estimate]:
+    def step(self, detections: Sequence[Observation], dt: float = 1.0) -> list[Estimate]:
         """Predict, compute per-track probabilities and collapse each posterior mixture."""
         predicted = predict_tracks(self.bank.tracks, detections, self.model, dt)
         odds = association_odds(predicted, len(detections), self.model)
@@ -40,8 +40,8 @@ class PDA:
 
     def update(
         self,
-        predicted: list[Projection],
-        detections: Sequence[Detection],
+        predicted: list[Prediction],
+        detections: Sequence[Observation],
         probabilities: np.ndarray,
     ) -> None:
         """Soft Kalman updates allow the same detection to contribute to multiple tracks."""

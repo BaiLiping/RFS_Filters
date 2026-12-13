@@ -6,8 +6,18 @@ from itertools import count
 
 import numpy as np
 
-from ..model import Detection, Estimate, Model
-from .gaussian import Gaussian, Projection, moment_match, motion, positions, predict, project
+from ..model import Estimate, Model, Observation
+from .gaussian import (
+    Gaussian,
+    Prediction,
+    initial_covariance,
+    initial_state,
+    measurements,
+    moment_match,
+    motion,
+    predict,
+    project,
+)
 
 
 @dataclass
@@ -39,20 +49,17 @@ class TrackBank:
         else:
             track.misses = max(0, track.misses + (-1 if hit else 1))
 
-    def finish(self, unassigned: Sequence[Detection], model: Model) -> None:
+    def finish(self, unassigned: Sequence[Observation], model: Model) -> None:
         """Remove expired tracks before assigning fresh IDs to unexplained observations."""
         self.tracks = [t for t in self.tracks if t.hits > 0 and t.misses < self.max_misses]
-        covariance = np.diag(
-            [*model.measurement_variance] + [model.velocity_std**2] * model.dimensions
-        )
         for z in unassigned:
-            state = Gaussian(z.initial_state(model.dimensions), covariance, z)
+            state = Gaussian(initial_state(z, model), initial_covariance(z, model), z)
             self.tracks.append(Track(next(self.ids), state, 1))
 
     def apply_marginals(
         self,
-        predicted: list[Projection],
-        detections: Sequence[Detection],
+        predicted: list[Prediction],
+        detections: Sequence[Observation],
         probabilities: np.ndarray,
     ) -> None:
         """PDA and JPDA count a hit when detection is more likely than a miss."""
@@ -70,18 +77,18 @@ class TrackBank:
 
 
 def predict_tracks(
-    tracks: Sequence[Track], detections: Sequence[Detection], model: Model, dt: float
-) -> list[Projection]:
+    tracks: Sequence[Track], detections: Sequence[Observation], model: Model, dt: float
+) -> list[Prediction]:
     """Apply one constant-velocity step and build the measurement gate for each track."""
     transition, noise = motion(model, dt)
-    observations = positions(detections, model.dimensions)
+    observations = measurements(detections, model)
     return [
         project(predict(track.state, transition, noise), observations, model)
         for track in tracks
     ]
 
 
-def association_odds(projections: list[Projection], count: int, model: Model) -> np.ndarray:
+def association_odds(projections: list[Prediction], count: int, model: Model) -> np.ndarray:
     """Return p_D g(z|x) relative to a miss and an independent clutter observation."""
     pd = model.detection_probability
     density = np.array([p.likelihoods for p in projections]).reshape(len(projections), count)
@@ -89,7 +96,7 @@ def association_odds(projections: list[Projection], count: int, model: Model) ->
 
 
 def marginal_state(
-    prediction: Projection, detections: Sequence[Detection], probabilities: np.ndarray
+    prediction: Prediction, detections: Sequence[Observation], probabilities: np.ndarray
 ) -> Gaussian:
     """PDA and JPDA use the same moment matching once their marginals are known."""
     indices = np.flatnonzero(probabilities)

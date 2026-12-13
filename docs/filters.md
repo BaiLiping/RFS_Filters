@@ -8,9 +8,9 @@ then compare what the other filters do with the same uncertainty.
 
 ## What goes into a scan?
 
-A [Detection](../rfs_filters/model.py) carries position in metres and optional
-velocity and score. Every filter uses a constant-velocity state and
-updates it with position observations. An elapsed interval
+An [observation](../rfs_filters/model.py) carries Cartesian or range-bearing
+coordinates and optional velocity and score. Every filter uses a Cartesian
+constant-velocity state. An elapsed interval
 `dt` is measured in seconds. A scan with zero observations still advances time.
 
 The [Gaussian routines](../rfs_filters/util/gaussian.py) predict motion,
@@ -58,6 +58,53 @@ The default clutter density is ten false hits per 300 m square or cube.
 Choose a gate for the measurement dimension. For a Gaussian innovation,
 the squared Mahalanobis distance follows a chi-squared distribution with one degree of freedom per observed axis.
 A 99% gate is about 11.34 in 3D and 9.21 in 2D.
+
+### Range and bearing
+
+The default `measurement_model="cartesian"` takes `Detection` objects. For
+`measurement_model="range-bearing"`, pass `RangeBearing` objects in sensor
+coordinates. Use the same model for every observation in a scan.
+
+| Dimensions | Observation order | Diagonal measurement variance | Clutter density per scan |
+| --- | --- | --- | --- |
+| 2 | range, azimuth | m², rad² | per m · rad |
+| 3 | slant range, azimuth, elevation | m², rad², rad² | per m · rad² |
+
+```python
+from math import radians
+from rfs_filters import Model, RangeBearing, make_filter
+
+model = Model(
+    dimensions=3,
+    measurement_model="range-bearing",
+    sensor_position=(10, -5, 2),
+    sensor_yaw=radians(30),
+    measurement_variance=(0.5**2, radians(1) ** 2, radians(2) ** 2),
+)
+tracker = make_filter("pmbm", model=model)
+tracker.step([RangeBearing(80, radians(-10), radians(5))])
+tracks = tracker.step([RangeBearing(81, radians(-9), radians(5))], dt=0.5)
+```
+
+The default sensor is at the origin facing +x. A positive yaw rotates it
+toward +y. Azimuth is relative to that heading. Elevation is above the
+horizontal plane, strictly between −π/2 and π/2. Range must be positive.
+Both returned states and optional initial velocities use world coordinates.
+The default sensor noise has standard deviations of 1 m and 1° per angle.
+
+For displacement `(dx, dy, dz)` from the sensor to the predicted target,
+range is the Euclidean norm. Bearing is `atan2(dy, dx) - sensor_yaw`.
+Elevation is `atan2(dz, hypot(dx, dy))`. The [sensor Jacobian](../rfs_filters/util/range_bearing.py)
+propagates uncertainty into the [extended Kalman update](../rfs_filters/util/gaussian.py).
+Gating, association likelihoods and corrections all use the same azimuth
+residual wrapped to [−π, π). The covariance update uses Joseph form.
+
+For a diffuse intensity component within three horizontal RMS spreads of
+the sensor axis, the filter linearizes at each observation's inverse point.
+It also does this for a predicted mean on the axis, where bearing is
+undefined. This local Gaussian approximation keeps likelihoods in sensor
+units. It can lose accuracy for large angular errors. New GNN, PDA and JPDA
+tracks propagate the measurement covariance through the inverse Jacobian.
 
 ## Tracks and associations
 

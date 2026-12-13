@@ -5,8 +5,17 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..model import Detection, Model
-from .gaussian import Gaussian, Projection, moment_match, positions, predict, project
+from ..model import Model, Observation
+from .gaussian import (
+    Gaussian,
+    Prediction,
+    initial_state,
+    measurements,
+    moment_match,
+    predict,
+    project,
+    validate_scan,
+)
 
 
 @dataclass(frozen=True)
@@ -17,11 +26,10 @@ class Component:
     state: Gaussian
 
 
-def births(model: Model, detections: Sequence[Detection], initial: bool) -> list[Component]:
+def births(model: Model, detections: Sequence[Observation], initial: bool) -> list[Component]:
     """Build either a diffuse spatial prior or measurement-driven birth components."""
     # Validate before advancing even a zero-birth tracker on an incomplete scan.
-    if model.dimensions == 3 and any(detection.z is None for detection in detections):
-        raise ValueError("3D tracking requires z for every detection")
+    validate_scan(detections, model)
     birth = model.birth
     rate = birth.initial_rate if initial else birth.rate
     if rate == 0:
@@ -39,7 +47,9 @@ def births(model: Model, detections: Sequence[Detection], initial: bool) -> list
         ]
 
     # In real scenes a detector supplies the location and an initial velocity.
-    return [Component(rate, Gaussian(z.initial_state(d), covariance, z)) for z in detections]
+    return [
+        Component(rate, Gaussian(initial_state(z, model), covariance, z)) for z in detections
+    ]
 
 
 def propagate(
@@ -55,14 +65,14 @@ def propagate(
 
 def measurement_table(
     components: Sequence[Component],
-    detections: Sequence[Detection],
+    detections: Sequence[Observation],
     model: Model,
     *,
     use_score_as_pd: bool = False,
-) -> tuple[list[Projection], np.ndarray]:
+) -> tuple[list[Prediction], np.ndarray]:
     """Cache Kalman projections and return p_D w_i g(z_j | i) by component and detection."""
-    observations = positions(detections, model.dimensions)
-    projections = [project(c.state, observations, model) for c in components]
+    observations = measurements(detections, model)
+    projections = [project(c.state, observations, model, diffuse=True) for c in components]
     table = np.empty((len(components), len(detections)))
     for i, (component, projection) in enumerate(zip(components, projections, strict=True)):
         table[i] = component.weight * projection.likelihoods
@@ -75,7 +85,7 @@ def measurement_table(
 
 
 def detected_components(
-    projections: Sequence[Projection], detections: Sequence[Detection], weights: np.ndarray
+    projections: Sequence[Prediction], detections: Sequence[Observation], weights: np.ndarray
 ) -> list[Component]:
     """Only materialize positive-weight updates inside the gate."""
     return [

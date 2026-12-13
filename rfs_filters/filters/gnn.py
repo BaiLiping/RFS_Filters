@@ -5,9 +5,9 @@ from collections.abc import Sequence
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-from ..model import Detection, Estimate, Model
+from ..model import Estimate, Model, Observation
 from ..util.assignment import assignment_costs
-from ..util.gaussian import Projection
+from ..util.gaussian import Prediction
 from ..util.tracks import TrackBank, association_odds, predict_tracks
 
 
@@ -20,7 +20,7 @@ class GNN:
         self.model = model
         self.bank = TrackBank(confirmation_hits, max_misses)
 
-    def step(self, detections: Sequence[Detection], dt: float = 1.0) -> list[Estimate]:
+    def step(self, detections: Sequence[Observation], dt: float = 1.0) -> list[Estimate]:
         """Predict all tracks, solve a global assignment, then correct matched states."""
         predicted = predict_tracks(self.bank.tracks, detections, self.model, dt)
         odds = association_odds(predicted, len(detections), self.model)
@@ -36,8 +36,8 @@ class GNN:
 
     def update(
         self,
-        predicted: list[Projection],
-        detections: Sequence[Detection],
+        predicted: list[Prediction],
+        detections: Sequence[Observation],
         matches: dict[int, int],
     ) -> None:
         """Apply one Kalman correction per hit and seed tracks from remaining observations."""

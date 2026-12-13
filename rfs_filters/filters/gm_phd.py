@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from ..model import Detection, Estimate, Model
+from ..model import Estimate, Model, Observation
 from ..util.gaussian import motion
 from ..util.mixture import (
     Component,
@@ -45,7 +45,7 @@ class GMPHD:
         self.intensity: list[Component] = []
         self.initial = True
 
-    def step(self, detections: Sequence[Detection], dt: float = 1.0) -> list[Estimate]:
+    def step(self, detections: Sequence[Observation], dt: float = 1.0) -> list[Estimate]:
         """Run one scan. Only the reduced mixture is carried to the next scan."""
         predicted = self.predict(detections, dt)
         updated = self.update(predicted, detections)
@@ -55,7 +55,7 @@ class GMPHD:
         self.initial = False
         return self.extract_states()
 
-    def predict(self, detections: Sequence[Detection], dt: float) -> list[Component]:
+    def predict(self, detections: Sequence[Observation], dt: float) -> list[Component]:
         """Superpose the surviving intensity and the independent birth intensity."""
         transition, noise = motion(self.model, dt)
         survivors = propagate(
@@ -64,7 +64,7 @@ class GMPHD:
         return survivors + births(self.model, detections, self.initial)
 
     def update(
-        self, predicted: list[Component], detections: Sequence[Detection]
+        self, predicted: list[Component], detections: Sequence[Observation]
     ) -> list[Component]:
         """Combine missed detections with one sub-mixture per observation."""
         missed = [

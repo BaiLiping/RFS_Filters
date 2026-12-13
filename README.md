@@ -2,7 +2,8 @@
 
 Track multiple objects through missed detections, clutter and crossings.
 Compare eight classical and random finite set (RFS) tracking modes in Python.
-All eight accept [2D or 3D Cartesian positions](#track-in-3d).
+All eight accept [2D or 3D Cartesian positions](#track-in-3d) and
+[nonlinear range and bearing observations](#track-from-range-and-bearing).
 
 [nuScenes](nuScenes/) · [Simulation](simulation/) · [Filter implementations](rfs_filters/filters/) ·
 [Version 1.1](https://github.com/BaiLiping/RFS_Filters/releases/tag/v1.1) ·
@@ -146,6 +147,31 @@ rfs-simulate --dimensions 3 --filters all --seed 7 --output results/spatial.csv
 The [model guide](docs/filters.md#choosing-the-dimension) covers 3D birth
 priors, noise, clutter density and scoring. The published results above
 use the original planar settings.
+
+## Track from range and bearing
+
+Select `measurement_model="range-bearing"` to use an extended Kalman
+measurement update. Specify range in metres and angles in radians.
+
+```python
+from math import pi
+from rfs_filters import Model, RangeBearing, make_filter
+
+sensor = Model(measurement_model="range-bearing", sensor_position=(10, 5))
+tracker = make_filter("gnn", model=sensor)
+tracker.step([RangeBearing(20, pi / 2, vy=1)])
+tracks = tracker.step([RangeBearing(21, pi / 2)])
+print(tracks[0].mean.round(3).tolist())  # [10.0, 26.0, 0.0, 1.0]
+```
+
+In 3D pass `dimensions=3` and supply elevation as the third observation
+coordinate. [Sensor conventions and noise units](docs/filters.md#range-and-bearing)
+apply to all eight filters. Try both dimensions in the simulator.
+
+```bash
+rfs-simulate --measurement-model range-bearing --filters pmbm pmb --seed 7
+rfs-simulate --measurement-model range-bearing --dimensions 3 --filters all --seed 7
+```
 
 ## Test and contribute
 

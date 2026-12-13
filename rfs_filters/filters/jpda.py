@@ -5,9 +5,9 @@ from collections.abc import Iterator, Sequence
 import numpy as np
 from scipy.special import softmax
 
-from ..model import Detection, Estimate, Model
+from ..model import Estimate, Model, Observation
 from ..util.assignment import assignment_costs, ranked_assignments
-from ..util.gaussian import Projection
+from ..util.gaussian import Prediction
 from ..util.tracks import TrackBank, association_odds, predict_tracks
 
 
@@ -32,7 +32,7 @@ class JPDA:
         self.bank = TrackBank(confirmation_hits, max_misses)
         self.max_events = max_events
 
-    def step(self, detections: Sequence[Detection], dt: float = 1.0) -> list[Estimate]:
+    def step(self, detections: Sequence[Observation], dt: float = 1.0) -> list[Estimate]:
         """Compute joint association probabilities and update each track with its marginals."""
         predicted = predict_tracks(self.bank.tracks, detections, self.model, dt)
         odds = association_odds(predicted, len(detections), self.model)
@@ -71,8 +71,8 @@ class JPDA:
 
     def update(
         self,
-        predicted: list[Projection],
-        detections: Sequence[Detection],
+        predicted: list[Prediction],
+        detections: Sequence[Observation],
         probabilities: np.ndarray,
     ) -> None:
         """Collapse each track's conditional densities using the joint-event marginals."""

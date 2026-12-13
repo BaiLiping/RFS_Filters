@@ -5,6 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
+from rfs_filters.model import Model
+from rfs_filters.util.range_bearing import cartesian
+
 from .experiment import Trial, mean_distances
 
 _COLORS = (
@@ -37,6 +40,8 @@ def plot_results(path: Path, trials: Sequence[Trial], scenario: str) -> None:
     d = first.frames[0].measurements.shape[1]
     if d == 3:
         title += " in 3D"
+    if first.measurement_model == "range-bearing":
+        title += "  ·  Range and bearing"
     scans = len(first.frames)
     figure.suptitle(
         f"{title}  ·  {scans} scan{'s' if scans > 1 else ''}",
@@ -47,15 +52,29 @@ def plot_results(path: Path, trials: Sequence[Trial], scenario: str) -> None:
 
     truth = np.vstack([frame.truth[:, :d] for frame in first.frames])
     measurements = np.vstack([frame.measurements for frame in first.frames])
+    if first.measurement_model == "range-bearing":
+        sensor = Model(dimensions=d, measurement_model=first.measurement_model)
+        measurements = cartesian(measurements, sensor)
     # Keep common limits, expanding past the surveillance region for long runs.
-    all_points = np.vstack([truth, measurements, [0] * d, [300] * d])
+    # Polar clutter extends behind the sensor. Keep the target region legible.
+    all_points = np.vstack([truth, [0] * d, [300] * d])
     limits = (all_points.min() - 5, all_points.max() + 5)
+    if first.measurement_model == "range-bearing":
+        measurements = measurements[
+            np.all((measurements >= limits[0]) & (measurements <= limits[1]), axis=1)
+        ]
     errors = figure.add_subplot(grid[-1, :])
     for i, name in enumerate(names):
         options = {"projection": "3d", "computed_zorder": False} if d == 3 else {}
         axis = figure.add_subplot(grid[i // columns, i % columns], **options)
         color = _COLORS[i]
         estimates = np.vstack(first.estimates[name])
+        if d == 3:
+            estimates = estimates[
+                np.all(
+                    (estimates[:, :d] >= limits[0]) & (estimates[:, :d] <= limits[1]), axis=1
+                )
+            ]
         axis.scatter(*measurements.T, s=4, c="#C7D2DB", lw=0, label="Measurements")
         axis.scatter(*truth.T, s=12, c="#172F47", lw=0, label="Truth", zorder=2)
         axis.scatter(

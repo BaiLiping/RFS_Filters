@@ -1,11 +1,12 @@
-"""Linear Gaussian operations with flat [position, velocity] state vectors."""
+"""Linear and extended Kalman operations with [position, velocity] state vectors."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
 
-from ..model import Detection, Model
+from ..model import Detection, Model, Observation, RangeBearing
+from .range_bearing import cartesian, innovation, spherical, wrap
 
 
 @dataclass(frozen=True)
@@ -14,7 +15,7 @@ class Gaussian:
 
     mean: np.ndarray
     covariance: np.ndarray
-    detection: Detection | None = None
+    detection: Observation | None = None
 
 
 def positions(detections: Sequence[Detection], dimensions: int = 2) -> np.ndarray:
@@ -22,6 +23,52 @@ def positions(detections: Sequence[Detection], dimensions: int = 2) -> np.ndarra
     return np.array([z.position(dimensions) for z in detections], dtype=float).reshape(
         -1, dimensions
     )
+
+
+def validate_scan(detections: Sequence[Observation], model: Model) -> None:
+    """Reject mismatched coordinate systems before changing any tracker state."""
+    for z in detections:
+        if model.measurement_model == "range-bearing":
+            if not isinstance(z, RangeBearing):
+                raise ValueError("The range-bearing model requires RangeBearing observations")
+            if len(z.coordinates) != model.dimensions:
+                raise ValueError("Supply elevation in 3D only")
+        elif not isinstance(z, Detection):
+            raise ValueError("The Cartesian model requires Detection observations")
+        elif model.dimensions == 3 and z.z is None:
+            raise ValueError("3D tracking requires z for every detection")
+
+
+def measurements(detections: Sequence[Observation], model: Model) -> np.ndarray:
+    """Preserve native sensor units through gating and likelihood evaluation."""
+    validate_scan(detections, model)
+    if model.measurement_model == "cartesian":
+        return positions(detections, model.dimensions)
+    return np.array([z.coordinates for z in detections], dtype=float).reshape(
+        -1, model.dimensions
+    )
+
+
+def initial_state(z: Observation, model: Model) -> np.ndarray:
+    """Recover a Cartesian centre for a tentative track or measurement-driven birth."""
+    if isinstance(z, Detection):
+        return z.initial_state(model.dimensions)
+    velocity = (z.vx, z.vy, z.vz)[: model.dimensions]
+    return np.array((*cartesian(z.coordinates, model), *velocity))
+
+
+def initial_covariance(z: Observation, model: Model) -> np.ndarray:
+    """Propagate a new track's range and angular errors through the inverse map."""
+    d = model.dimensions
+    covariance = np.diag([*model.measurement_variance] + [model.velocity_std**2] * d)
+    if isinstance(z, RangeBearing):
+        point = cartesian(z.coordinates, model)
+        _, h, valid = spherical(point - model.sensor_position)
+        if not valid:
+            raise ValueError("Bearing is undefined on the sensor's vertical axis")
+        jacobian = np.linalg.inv(h)
+        covariance[:d, :d] = jacobian @ covariance[:d, :d] @ jacobian.T
+    return covariance
 
 
 def motion(model: Model, dt: float) -> tuple[np.ndarray, np.ndarray]:
@@ -65,12 +112,83 @@ class Projection:
         return Gaussian(self.prior.mean + self.gain @ residual, self.covariance, detection)
 
 
-def project(state: Gaussian, observations: np.ndarray, model: Model) -> Projection:
+def linearized_update(covariance, jacobian, noise, delta, gate):
+    """Return gated likelihoods, EKF gains and Joseph covariances.
+
+    Leading dimensions broadcast. The final two axes of the Jacobian are
+    measurement and state. Callers handle periodic residuals before gating.
+    """
+    cross = covariance @ jacobian.swapaxes(-1, -2)
+    innovation_cov = jacobian @ cross + noise
+    precision = np.linalg.inv(innovation_cov)
+    gain = cross @ precision
+    residual = np.eye(covariance.shape[-1]) - gain @ jacobian
+    posterior = residual @ covariance @ residual.swapaxes(
+        -1, -2
+    ) + gain @ noise @ gain.swapaxes(-1, -2)
+    distance = np.einsum("...i,...ij,...j->...", delta, precision, delta)
+    log_det = np.linalg.slogdet(innovation_cov)[1]
+    log_scale = delta.shape[-1] * np.log(2 * np.pi) + log_det
+    density = np.where(distance <= gate, np.exp(-0.5 * (log_scale + distance)), 0.0)
+    return density, gain, (posterior + posterior.swapaxes(-1, -2)) / 2
+
+
+@dataclass(frozen=True)
+class RangeBearingProjection:
+    """A nonlinear projection can have a different linearization for each ray."""
+
+    prior: Gaussian
+    likelihoods: np.ndarray
+    updates: dict[tuple[float, ...], tuple[np.ndarray, np.ndarray]]
+
+    def condition(self, detection: RangeBearing) -> Gaussian:
+        mean, covariance = self.updates[detection.coordinates]
+        return Gaussian(mean, covariance, detection)
+
+
+def _range_bearing_projection(state, observations, model, diffuse):
+    d = model.dimensions
+    offset = state.mean[:d] - model.sensor_position
+    expected, h, valid = spherical(offset)
+    # A diffuse Poisson prior can cover every bearing, including the sensor
+    # itself. Linearizing at its mean then gives a very poor angle prediction.
+    if not valid or (
+        diffuse and offset[:2] @ offset[:2] <= 9 * np.trace(state.covariance[:2, :2])
+    ):
+        centres = cartesian(observations, model)
+        _, h, _ = spherical(centres - model.sensor_position)
+        # z - [h(x_z) + H_z (m - x_z)] = H_z (x_z - m). Keeping this
+        # residual in sensor units also preserves the likelihood's Jacobian.
+        delta = (h @ (centres - state.mean[:d])[..., None])[..., 0]
+    else:
+        expected[1] = wrap(expected[1] - model.sensor_yaw)
+        delta = innovation(observations, expected)
+    jacobian = np.concatenate((h, np.zeros_like(h)), axis=-1)
+    density, gain, posterior = linearized_update(
+        state.covariance, jacobian, np.diag(model.measurement_variance), delta, model.gate
+    )
+    means = state.mean + (gain @ delta[..., None])[..., 0]
+    covariances = np.broadcast_to(posterior, (len(observations), 2 * d, 2 * d))
+    updates = {
+        tuple(observations[i]): (means[i], covariances[i]) for i in np.flatnonzero(density)
+    }
+    return RangeBearingProjection(state, density, updates)
+
+
+Prediction = Projection | RangeBearingProjection
+
+
+def project(
+    state: Gaussian, observations: np.ndarray, model: Model, *, diffuse: bool = False
+) -> Prediction:
     """Evaluate the gated N(z; Hm, HPHᵀ + R) density for each observation.
 
-    H selects the position coordinates, so HPHᵀ is P's top-left block.
+    In Cartesian mode H selects the position coordinates. In range-bearing
+    mode use the Jacobian and a wrapped azimuth innovation.
     Keep zeros outside the gate to preserve the original measurement indices.
     """
+    if model.measurement_model == "range-bearing":
+        return _range_bearing_projection(state, observations, model, diffuse)
     d = model.dimensions
     covariance = state.covariance
     noise = np.diag(model.measurement_variance)
