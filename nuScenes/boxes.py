@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from math import atan2, cos, isclose, isfinite, prod, sin, sqrt
 
-from ..model import Detection, Estimate
+from rfs_filters.model import Detection, Estimate
 
 
 @dataclass(frozen=True, kw_only=True)

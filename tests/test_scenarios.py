@@ -5,7 +5,7 @@ from itertools import pairwise
 import numpy as np
 import pytest
 
-from rfs_filters.simulation.scenarios import SCENARIOS, generate_scenario
+from simulation.scenarios import SCENARIOS, generate_scenario
 
 
 @pytest.mark.parametrize("scenario", SCENARIOS)

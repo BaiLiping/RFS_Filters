@@ -46,5 +46,5 @@ The project license applies to Liping Bai's contributions. Historical snapshots
 contain separate third-party projects and resources under their original terms.
 For example, the old covariance table credited
 [mahalanobis_3d_multi_object_tracking](https://github.com/eddyhkchiu/mahalanobis_3d_multi_object_tracking).
-The current [nuScenes settings](rfs_filters/nuscenes/settings.py) use independent
+The current [nuScenes settings](nuScenes/settings.py) use independent
 illustrative noise scales. No external covariance table is distributed here.

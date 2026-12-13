@@ -33,11 +33,26 @@ Releases = "https://github.com/BaiLiping/RFS_Filters/releases"
 rfs-simulate = "rfs_filters.simulation.__main__:main"
 rfs-nuscenes = "rfs_filters.nuscenes.__main__:main"
 
-[tool.setuptools.packages.find]
-include = ["rfs_filters*"]
+[tool.setuptools]
+# Keep workflow guides, figures and fixtures in the source archive only.
+include-package-data = false
+packages = [
+    "rfs_filters",
+    "rfs_filters.filters",
+    "rfs_filters.util",
+    "rfs_filters.simulation",
+    "rfs_filters.nuscenes",
+]
+
+# The two workflows live beside the library in the checkout. Preserve the 1.1
+# import paths on installation and reserve "nuscenes" for the official devkit.
+[tool.setuptools.package-dir]
+"rfs_filters.simulation" = "simulation"
+"rfs_filters.nuscenes" = "nuScenes"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra"
 
 [tool.ruff]

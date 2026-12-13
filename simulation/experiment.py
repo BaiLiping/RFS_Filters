@@ -8,9 +8,10 @@ from pathlib import Path
 
 import numpy as np
 
-from ..filters import canonical_name, make_filter
-from ..model import BirthModel, Detection, Model
-from ..util.gospa import GOSPA, calculate_gospa
+from rfs_filters.filters import canonical_name, make_filter
+from rfs_filters.model import BirthModel, Detection, Model
+from rfs_filters.util.gospa import GOSPA, calculate_gospa
+
 from .scenarios import Scan, generate_scenario
 
 

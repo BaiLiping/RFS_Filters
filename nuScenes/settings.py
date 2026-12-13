@@ -4,8 +4,9 @@ from dataclasses import dataclass, fields, replace
 from math import isfinite
 from pathlib import Path
 
-from ..filters import canonical_name, make_filter
-from ..model import BirthModel, Model, PMBParameters
+from rfs_filters.filters import canonical_name, make_filter
+from rfs_filters.model import BirthModel, Model, PMBParameters
+
 from .json_io import read_json
 
 # Illustrative acceleration standard deviations (m/s²). Change these, and

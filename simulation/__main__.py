@@ -4,7 +4,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from ..filters import FILTERS, canonical_name
+from rfs_filters.filters import FILTERS, canonical_name
+
 from .experiment import mean_distances, run_trial, write_metrics
 from .scenarios import SCENARIOS
 

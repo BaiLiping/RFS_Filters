@@ -1,22 +1,42 @@
 # RFS Filters
 
-[Version 1.1 · Downloads and release notes](https://github.com/BaiLiping/RFS_Filters/releases/tag/v1.1) ·
-[Cite this software](CITATION.cff) · [MIT License](LICENSE)
+Track multiple objects through missed detections, clutter and crossings.
+Compare eight classical and random finite set (RFS) tracking modes in Python.
 
-Follow a set of moving targets through clutter, missed observations and crossings.
-This Python package puts classical data association and random finite set (RFS)
-filters behind the same one-scan interface. Each algorithm lives in one file.
-Both experiments use the same implementations.
+[nuScenes](nuScenes/) · [Simulation](simulation/) · [Filter implementations](rfs_filters/filters/) ·
+[Version 1.1](https://github.com/BaiLiping/RFS_Filters/releases/tag/v1.1) ·
+[Citation](CITATION.cff) · [MIT License](LICENSE)
 
-- [Simulation](docs/simulation.md) compares filters on identical measurements and
-  scores their position and target-count errors.
-- [nuScenes](docs/nuscenes.md) turns 3D detector boxes into tracking results
-  and walks through evaluation with the official devkit.
+## nuScenes results
 
-[Jump to the implementations](#read-a-filter) ·
-[Project page and visual analysis](https://bailiping.com/multitarget-tracking/) ·
-[Slides](https://bailiping.com/multitarget-tracking/presentation.html) ·
-[Filter guide and changes from the original code](docs/filters.md)
+The **October 2022 validation run** recorded **0.761 AMOTA** and **0.562 m AMOTP**
+over **6,019 samples**. Buses had the highest tracking accuracy (0.873 AMOTA).
+Cars had the smallest position error (0.339 m AMOTP).
+
+[![Archived nuScenes validation results for seven classes, with 78.5% recall and 602 ID switches. Open the full table.](nuScenes/results/val.svg)](nuScenes/results/README.md#full-validation)
+
+The [archived log](https://bailiping.com/multitarget-tracking/assets/validation-results.txt)
+does not identify the exact detector checkpoint or all tracker settings.
+This version has been verified on the mini split. The full validation score
+remains a historical result.
+
+**Reproducible mini validation.** On 81 samples with Megvii detections,
+PMBM reached **0.724 AMOTA** and GNN-PMB reached **0.720 AMOTA**.
+These two scenes are a small subset of the full validation split. Use the
+[mini results](nuScenes/results/README.md#mini-validation) to compare all eight modes on the same inputs.
+
+[All results and CSVs](nuScenes/results/) ·
+[Run mini validation](nuScenes/README.md#run-on-nuscenes-mini) ·
+[Visual analysis](https://bailiping.com/multitarget-tracking/) ·
+[Slides](https://bailiping.com/multitarget-tracking/presentation.html)
+
+## Repository layout
+
+| Directory | Start here |
+| --- | --- |
+| [`nuScenes/`](nuScenes/) | [Track detector boxes](nuScenes/tracking.py), try the [example inputs](nuScenes/examples/) or inspect [results](nuScenes/results/). |
+| [`simulation/`](simulation/) | [Generate scenarios](simulation/scenarios.py) and [compare filters](simulation/experiment.py) on identical measurements. |
+| [`rfs_filters/`](rfs_filters/) | Read a [filter](#read-a-filter), its [model](rfs_filters/model.py) and the [shared utilities](rfs_filters/util/). |
 
 ## Get started
 
@@ -36,6 +56,18 @@ environment with `uv venv --python 3.12 --seed .venv` before activation.
 The core package needs only NumPy and SciPy. You can install it with
 `python -m pip install -e .` and omit `--plot` below.
 
+### Try the nuScenes format without downloading data
+
+```bash
+rfs-nuscenes --index nuScenes/examples/dataset_info.json --split demo \
+  --detections nuScenes/examples/detections.json --output results/demo.json
+```
+
+This small [synthetic example](nuScenes/examples/) follows one car for four
+samples. Look for `street_car_1` in `results/demo.json`. The tracker predicts
+the car through a missing observation at `frame-2`. For real data, follow the
+[mini validation walkthrough](nuScenes/README.md#run-on-nuscenes-mini).
+
 ### Compare two filters on the same crossing
 
 ```bash
@@ -48,19 +80,7 @@ crossing and PMBM reports four. The lower panel shows how this affects GOSPA,
 a distance that penalizes position errors, missed targets and false estimates.
 Lower is better. Try `--filters all --trials 5` to compare multiple seeds.
 
-![Four crossing tracks with clutter and the per-scan GOSPA curves for GM-PHD and PMBM](docs/crossing.png)
-
-### Try the nuScenes format without downloading data
-
-```bash
-rfs-nuscenes --index examples/nuscenes/dataset_info.json --split demo \
-  --detections examples/nuscenes/detections.json --output results/demo.json
-```
-
-This small [synthetic example](examples/nuscenes/) follows one car for four
-samples. Look for `street_car_1` in `results/demo.json`. The tracker predicts
-the car through a missing observation at `frame-2`. For real data, follow the
-[mini validation walkthrough](docs/nuscenes.md#run-on-nuscenes-mini).
+![Four crossing tracks with clutter and the per-scan GOSPA curves for GM-PHD and PMBM](simulation/crossing.png)
 
 ## Read a filter
 
@@ -80,9 +100,8 @@ for a single scan. Both runners accept the eight modes below.
 
 The [model](rfs_filters/model.py) defines inputs and outputs. The shared
 [utilities](rfs_filters/util/) handle Gaussian calculations, mixture operations,
-local track hypotheses, assignment and scoring. Dataset handling stays in the
-[nuScenes runner](rfs_filters/nuscenes/tracking.py) and synthetic experiments
-stay in the [simulation runner](rfs_filters/simulation/experiment.py).
+local track hypotheses, assignment and scoring. See the [filter guide](docs/filters.md)
+for a comparison of the algorithms.
 
 ```python
 from rfs_filters import Detection, make_filter
@@ -107,7 +126,7 @@ ruff format --check .
 ```
 
 The tests use generated inputs and small, hand-written examples. Installing
-the [nuScenes extra](docs/nuscenes.md) also enables the optional 3D overlap
+the [nuScenes extra](nuScenes/README.md) also enables the optional 3D overlap
 test. When adding a filter, keep its main steps together, register it in
 [filters/__init__.py](rfs_filters/filters/__init__.py) and test both workflows.
 
@@ -118,8 +137,10 @@ This release replaces the original experiment scripts. The
 preserves the historical implementations and results. The new defaults and
 numerical fixes change some outputs. See [what changed](docs/filters.md#moving-from-the-original-scripts).
 
-If you use this version in a paper, cite Liping Bai, *RFS Filters*, version 1.1
-(2026). The [citation file](CITATION.cff) includes the versioned release URL.
+The [v1.1 release](https://github.com/BaiLiping/RFS_Filters/tree/v1.1) has the
+earlier directory layout. This checkout keeps both workflows at the repository
+root. The installed commands and Python import paths remain compatible.
+If you use the release in a paper, see [CITATION.cff](CITATION.cff).
 
 Liping Bai's code is released under the [MIT License](LICENSE).
 The original work drew on Ángel F. García-Fernández's

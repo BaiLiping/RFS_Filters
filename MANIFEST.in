@@ -1,4 +1,7 @@
 include CITATION.cff
-recursive-include docs *.md *.png
-recursive-include examples *.json
+recursive-include docs *.md
+include nuScenes/README.md
+include nuScenes/examples/dataset_info.json nuScenes/examples/detections.json nuScenes/examples/settings.json
+include nuScenes/results/README.md nuScenes/results/plot.py nuScenes/results/val.csv nuScenes/results/mini_val.csv nuScenes/results/val.svg
+include simulation/README.md simulation/crossing.png
 recursive-include tests *.py

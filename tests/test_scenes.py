@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from rfs_filters.nuscenes.scenes import Frame, Scene, load_index, load_scenes
+from nuScenes.scenes import Frame, Scene, load_index, load_scenes
 
 
 def write_json(path, data):

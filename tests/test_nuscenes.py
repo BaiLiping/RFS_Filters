@@ -7,15 +7,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from nuScenes.__main__ import main
+from nuScenes.boxes import read_box, suppress_duplicates
+from nuScenes.json_io import read_json, write_submission
+from nuScenes.scenes import Frame, Scene, load_index
+from nuScenes.settings import CLASSES, Settings, load_settings
+from nuScenes.tracking import Labeler, track
 from rfs_filters import FILTERS, Estimate
-from rfs_filters.nuscenes.__main__ import main
-from rfs_filters.nuscenes.boxes import read_box, suppress_duplicates
-from rfs_filters.nuscenes.json_io import read_json, write_submission
-from rfs_filters.nuscenes.scenes import Frame, Scene, load_index
-from rfs_filters.nuscenes.settings import CLASSES, Settings, load_settings
-from rfs_filters.nuscenes.tracking import Labeler, track
 
-EXAMPLE = Path(__file__).parents[1] / "examples" / "nuscenes"
+EXAMPLE = Path(__file__).parents[1] / "nuScenes" / "examples"
 
 
 @pytest.fixture

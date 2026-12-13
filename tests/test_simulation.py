@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 from rfs_filters import FILTERS, Detection, Model, make_filter
-from rfs_filters.simulation.__main__ import main
-from rfs_filters.simulation.experiment import run_trial
+from simulation.__main__ import main
+from simulation.experiment import run_trial
 
 
 @pytest.mark.parametrize(
@@ -91,9 +91,7 @@ def test_csv_records_each_scan_and_trial(monkeypatch, tmp_path):
 def test_pmb_iteration_limit_is_visible_in_stderr_and_csv(tmp_path, monkeypatch, capsys):
     output = tmp_path / "capped.csv"
     tracker = make_filter("pmb", max_iterations=1)
-    monkeypatch.setattr(
-        "rfs_filters.simulation.experiment.simulation_filter", lambda *_: tracker
-    )
+    monkeypatch.setattr("simulation.experiment.simulation_filter", lambda *_: tracker)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -109,7 +107,7 @@ def test_pmb_iteration_limit_is_visible_in_stderr_and_csv(tmp_path, monkeypatch,
 
 def test_optional_headless_plot(tmp_path):
     pytest.importorskip("matplotlib")
-    from rfs_filters.simulation.plot import plot_results
+    from simulation.plot import plot_results
 
     trials = [run_trial(["pmb", "gm-cphd"], scans=3, seed=i) for i in range(2)]
     path = tmp_path / "plot.png"

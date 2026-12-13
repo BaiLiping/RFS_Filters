@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="456" viewBox="0 0 900 456" role="img" aria-labelledby="title description">
+<title id="title">nuScenes validation results from October 2022</title>
+<desc id="description">Archived results for seven tracking classes. Higher AMOTA and lower AMOTP are better. The accompanying CSV contains the values for all metrics.</desc>
+<rect width="900" height="456" rx="14" fill="#f3f7fa"/>
+<path d="M0 14 Q0 0 14 0 H886 Q900 0 900 14 V138 H0 Z" fill="#102f40"/>
+<g font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#18374a">
+<text x="30" y="34" font-weight="bold" fill="#9aebd2">nuScenes  /  val</text>
+<text x="870" y="34" text-anchor="end" fill="#e1edf3">Archived run  ·  6,019 samples  ·  12 October 2022</text>
+<text x="30" y="87" fill="#ffffff" font-size="40" font-weight="bold">0.761</text>
+<text x="30" y="115" fill="#d2e3eb">AMOTA</text>
+<text x="250" y="87" fill="#ffffff" font-size="40" font-weight="bold">0.562 m</text>
+<text x="250" y="115" fill="#d2e3eb">AMOTP</text>
+<text x="484" y="87" fill="#ffffff" font-size="40" font-weight="bold">78.5%</text>
+<text x="484" y="115" fill="#d2e3eb">Recall</text>
+<text x="704" y="87" fill="#ffffff" font-size="40" font-weight="bold">602</text>
+<text x="704" y="115" fill="#d2e3eb">ID switches</text>
+<text x="30" y="175" font-weight="bold">Class</text>
+<text x="175" y="175" font-weight="bold" fill="#006956">AMOTA ↑</text>
+<text x="545" y="175" font-weight="bold" fill="#185c9c">AMOTP (m) ↓</text>
+<path d="M30 189 H870" stroke="#c6d6de"/>
+<text x="30" y="216">Bus</text>
+<rect x="175" y="202" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="175" y="202" width="222.62" height="15" rx="4" fill="#087d69"/>
+<text x="500" y="216" text-anchor="end" font-weight="bold">0.873</text>
+<rect x="545" y="202" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="545" y="202" width="133.37" height="15" rx="4" fill="#347ab7"/>
+<text x="870" y="216" text-anchor="end" font-weight="bold">0.523</text>
+<text x="30" y="252">Car</text>
+<rect x="175" y="238" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="175" y="238" width="219.56" height="15" rx="4" fill="#087d69"/>
+<text x="500" y="252" text-anchor="end" font-weight="bold">0.861</text>
+<rect x="545" y="238" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="545" y="238" width="86.45" height="15" rx="4" fill="#347ab7"/>
+<text x="870" y="252" text-anchor="end" font-weight="bold">0.339</text>
+<text x="30" y="288">Pedestrian</text>
+<rect x="175" y="274" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="175" y="274" width="211.91" height="15" rx="4" fill="#087d69"/>
+<text x="500" y="288" text-anchor="end" font-weight="bold">0.831</text>
+<rect x="545" y="274" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="545" y="274" width="105.57" height="15" rx="4" fill="#347ab7"/>
+<text x="870" y="288" text-anchor="end" font-weight="bold">0.414</text>
+<text x="30" y="324">Motorcycle</text>
+<rect x="175" y="310" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="175" y="310" width="209.86" height="15" rx="4" fill="#087d69"/>
+<text x="500" y="324" text-anchor="end" font-weight="bold">0.823</text>
+<rect x="545" y="310" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="545" y="310" width="135.66" height="15" rx="4" fill="#347ab7"/>
+<text x="870" y="324" text-anchor="end" font-weight="bold">0.532</text>
+<text x="30" y="360">Truck</text>
+<rect x="175" y="346" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="175" y="346" width="188.44" height="15" rx="4" fill="#087d69"/>
+<text x="500" y="360" text-anchor="end" font-weight="bold">0.739</text>
+<rect x="545" y="346" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="545" y="346" width="134.64" height="15" rx="4" fill="#347ab7"/>
+<text x="870" y="360" text-anchor="end" font-weight="bold">0.528</text>
+<text x="30" y="396">Bicycle</text>
+<rect x="175" y="382" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="175" y="382" width="171.87" height="15" rx="4" fill="#087d69"/>
+<text x="500" y="396" text-anchor="end" font-weight="bold">0.674</text>
+<rect x="545" y="382" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="545" y="382" width="169.06" height="15" rx="4" fill="#347ab7"/>
+<text x="870" y="396" text-anchor="end" font-weight="bold">0.663</text>
+<text x="30" y="432">Trailer</text>
+<rect x="175" y="418" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="175" y="418" width="134.90" height="15" rx="4" fill="#087d69"/>
+<text x="500" y="432" text-anchor="end" font-weight="bold">0.529</text>
+<rect x="545" y="418" width="255.00" height="15" rx="4" fill="#dce6ec"/>
+<rect x="545" y="418" width="238.68" height="15" rx="4" fill="#347ab7"/>
+<text x="870" y="432" text-anchor="end" font-weight="bold">0.936</text>
+</g>
+</svg>

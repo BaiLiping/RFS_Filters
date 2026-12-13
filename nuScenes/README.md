@@ -1,12 +1,26 @@
 # Tracking on nuScenes
 
-[Get started](../README.md#get-started) · [Filter guide](filters.md) · [Simulation](simulation.md)
+[Get started](../README.md#get-started) · [Filter guide](../docs/filters.md) · [Simulation](../simulation/README.md)
 
-The [runner](../rfs_filters/nuscenes/tracking.py) takes precomputed detections
+The [runner](tracking.py) takes precomputed detections
 in the global coordinate frame. It estimates planar position and velocity and
 writes a [nuScenes tracking submission](https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/eval/tracking/README.md#results-format).
 Detector training, inference from raw sensor data and benchmark submission are
 outside this workflow.
+
+## Results at a glance
+
+| Experiment | Samples | AMOTA ↑ | AMOTP (m) ↓ |
+| --- | ---: | ---: | ---: |
+| [Archived full validation](results/README.md#full-validation), October 2022 | 6,019 | **0.761** | **0.562** |
+| [Mini validation](results/README.md#mini-validation), PMBM | 81 | 0.724 | 0.630 |
+| [Mini validation](results/README.md#mini-validation), GNN-PMB | 81 | 0.720 | 0.634 |
+
+The first row comes from the original experiment. Follow the walkthrough
+below to reproduce the mini results with the current filters. The two splits
+have different coverage, so compare filters within `mini_val`.
+
+[Per-class results, all eight modes and CSV downloads](results/)
 
 ## Try a four-sample scene
 
@@ -14,13 +28,13 @@ Install the [core package](../README.md#get-started), then run the following
 from the repository root. This example needs no external data or devkit.
 
 ```bash
-rfs-nuscenes --index examples/nuscenes/dataset_info.json --split demo \
-  --detections examples/nuscenes/detections.json --output results/demo.json
+rfs-nuscenes --index nuScenes/examples/dataset_info.json --split demo \
+  --detections nuScenes/examples/detections.json --output results/demo.json
 python -m json.tool results/demo.json
 ```
 
-The [timeline](../examples/nuscenes/dataset_info.json) and
-[detector boxes](../examples/nuscenes/detections.json) are hand-written.
+The [timeline](examples/dataset_info.json) and
+[detector boxes](examples/detections.json) are hand-written.
 A car moving at 2 m/s is last seen at x = 11 m before a 0.4 s gap.
 At `frame-2` the detector supplies `[]`. The default GNN-PMB tracker predicts
 x = 11.8 m and keeps ID `street_car_1`. There are four output boxes.
@@ -51,11 +65,12 @@ rfs-nuscenes --dataroot "$DATA" --version v1.0-mini --split mini_val \
   --output results/mini_val.json
 ```
 
-The [timeline loader](../rfs_filters/nuscenes/scenes.py) reads only
+The [timeline loader](scenes.py) reads only
 `v1.0-mini/scene.json` and `v1.0-mini/sample.json`. It obtains the split
 names from the devkit and follows each scene's sample links in time order.
-The tracker never opens the ground-truth annotations. Inference also works
-via `python -m rfs_filters.nuscenes` with the same arguments.
+The tracker never opens the ground-truth annotations. From the repository
+root, `python -m nuScenes` accepts the same arguments.
+The installed package still supports `python -m rfs_filters.nuscenes`.
 
 | `--version` | `--split` options | Default split |
 | --- | --- | --- |
@@ -85,34 +100,17 @@ see the [official evaluation protocol](https://github.com/nutonomy/nuscenes-devk
 
 ### Reference run on mini_val
 
-The commands above ran on the 81 samples of scenes 0103 and 0916 with the
-default parameters. To repeat a row, change `--filter` and give each run its
-own output file and metrics directory. All runs used the same detections.
-AMOTA measures tracking accuracy averaged over recall levels. AMOTP measures
-position error in metres. Only two scenes contribute, and this split has no
-evaluable trailers. These numbers serve as a reproducibility check.
-
-| Filter | Output boxes | AMOTA ↑ | AMOTP (m) ↓ | ID switches |
-| --- | ---: | ---: | ---: | ---: |
-| `gnn` | 4,873 | 0.681 | 0.644 | 23 |
-| `pda` | 4,357 | 0.536 | 0.915 | 36 |
-| `jpda` | 4,075 | 0.610 | 0.920 | 38 |
-| `gm-phd` | 3,010 | 0.562 | 0.960 | 84 |
-| `gm-cphd` | 4,307 | 0.613 | 0.807 | 101 |
-| `pmb` | 4,002 | 0.682 | 0.769 | 58 |
-| `pmbm` | 4,208 | 0.724 | 0.630 | 29 |
-| `gnn-pmb` | 4,225 | 0.720 | 0.634 | 25 |
+With the default GNN-PMB tracker, the commands above produced **4,225 boxes**
+across **81 samples** in two scenes. The official evaluator reported **0.720
+AMOTA**, **0.634 m AMOTP** and **25 ID switches**. To compare all eight modes,
+change `--filter` and give each run its own output file and metrics directory.
+See [mini validation results](results/README.md#mini-validation) for every row.
 
 The reference environment used Python 3.12.3, NumPy 1.26.4, SciPy 1.17.1,
 nuscenes-devkit 1.2.0, motmetrics 1.4.0 and pandas 2.3.3. The SHA-256 of
 the uncompressed `megvii_val.json` was
 `e7a995c31692ac95a86b56208e0b5d82a4ab908df8d0a9b9474d70adb693eab4`.
 Small numerical differences can change close assignments and track IDs.
-
-The [project page](https://bailiping.com/multitarget-tracking/) reports an
-archived 0.761 AMOTA on the full validation split. This release uses new
-settings and a different evaluation subset. The historical score has not
-been reproduced with this code.
 
 ## How a sample becomes a tracking record
 
@@ -131,22 +129,22 @@ been reproduced with this code.
    a new state. Later updates use xy observations and the measured time
    between samples. The RFS filters use a birth component at each retained
    detection. This is a measurement-driven initialization heuristic.
-4. **Write boxes.** The [box adapter](../rfs_filters/nuscenes/boxes.py) uses
+4. **Write boxes.** The [box adapter](boxes.py) uses
    filtered xy and velocity. Elevation, size, rotation and score come from
    a representative detector box. In a mixture the strongest component
    supplies that box, including a previous box when a miss dominates.
    Track IDs include scene and class. The output retains the 500 highest
    scores per sample at most.
 
-GM-PHD and GM-CPHD estimate unlabeled sets. The [labeler](../rfs_filters/nuscenes/tracking.py)
+GM-PHD and GM-CPHD estimate unlabeled sets. The [labeler](tracking.py)
 links states to previous velocity predictions one-to-one within 2 m.
 A gap in reported estimates starts a new ID. This step only affects reporting.
 
 ## Adjust the model
 
-Pass `--config examples/nuscenes/settings.json` to try the
-[example overrides](../examples/nuscenes/settings.json). The reference table
-above uses the [built-in defaults](../rfs_filters/nuscenes/settings.py).
+Pass `--config nuScenes/examples/settings.json` to try the
+[example overrides](examples/settings.json). The reference table
+above uses the [built-in defaults](settings.py).
 Changes in `default` apply first, then the class group and finally explicit
 command-line overrides.
 

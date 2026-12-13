@@ -8,8 +8,9 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
 
-from ..filters import canonical_name
-from ..model import Estimate
+from rfs_filters.filters import canonical_name
+from rfs_filters.model import Estimate
+
 from .boxes import Box, read_box, suppress_duplicates, tracking_record
 from .scenes import Scene
 from .settings import CLASSES, Settings, load_settings

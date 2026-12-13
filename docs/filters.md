@@ -1,6 +1,6 @@
 # A guide to the filters
 
-[Overview](../README.md#read-a-filter) · [Simulation](simulation.md) · [nuScenes](nuscenes.md)
+[Overview](../README.md#read-a-filter) · [Simulation](../simulation/README.md) · [nuScenes](../nuScenes/README.md)
 
 Each tracker consumes one scan at a time through `step(detections, dt)`.
 Start with [GNN](../rfs_filters/filters/gnn.py) to see a single assignment,
@@ -64,7 +64,7 @@ strongest available peaks up to the most probable count. The count cap is
 [Vo, Vo and Cantoni (2007)](https://doi.org/10.1109/TSP.2007.894241).
 
 Both filters return `track_id=None`. A component weight represents expected
-target count and can exceed one. The [nuScenes output adapter](nuscenes.md#how-a-sample-becomes-a-tracking-record)
+target count and can exceed one. The [nuScenes output adapter](../nuScenes/README.md#how-a-sample-becomes-a-tracking-record)
 adds IDs separately.
 
 ## Detected and undetected targets
@@ -98,8 +98,8 @@ and some numerical results.
 
 | Earlier code | Current entry point |
 | --- | --- |
-| Per-filter demos in `simulation/` and comparison scripts | [rfs-simulate](simulation.md) or [run_trial](../rfs_filters/simulation/experiment.py) |
-| Per-class launchers in `nuScenes/run_*_tracker*.py` | [rfs-nuscenes](nuscenes.md) or [track](../rfs_filters/nuscenes/tracking.py) |
+| Per-filter demos in `simulation/` and comparison scripts | [rfs-simulate](../simulation/README.md) or [run_trial](../simulation/experiment.py) |
+| Per-class launchers in `nuScenes/run_*_tracker*.py` | [rfs-nuscenes](../nuScenes/README.md) or [track](../nuScenes/tracking.py) |
 | Filter copies in each workflow | One [filter directory](../rfs_filters/filters/) and two sets of experiment settings |
 | PMBMGNN variants | `gnn-pmb`, also accepted as `pmbmgnn` |
 | nuScenes SPA copy of PMB | `pmb`, also accepted as `spa` |

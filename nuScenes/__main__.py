@@ -3,7 +3,8 @@
 import argparse
 from pathlib import Path
 
-from ..filters import FILTERS, canonical_name
+from rfs_filters.filters import FILTERS, canonical_name
+
 from .json_io import read_json, write_submission
 from .scenes import load_index, load_scenes
 from .settings import CLASSES, load_settings
@@ -35,7 +36,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         prog="rfs-nuscenes",
         description=__doc__,
-        epilog="See docs/nuscenes.md for a four-sample example and the evaluation commands.",
+        epilog="See nuScenes/README.md for a four-sample example and the evaluation commands.",
     )
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument(

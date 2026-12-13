@@ -1,6 +1,6 @@
 # Simulation
 
-[Start here](../README.md#get-started) · [Filter guide](filters.md) · [nuScenes](nuscenes.md)
+[Start here](../README.md#get-started) · [Filter guide](../docs/filters.md) · [nuScenes](../nuScenes/README.md)
 
 Run one experiment with several filters to give them identical target paths,
 missed detections, clutter and measurement order. Within a trial the trackers
@@ -16,7 +16,8 @@ This command uses seeds 7 and 8. The CSV contains 1,616 rows of scores
 (8 modes × 101 scans × 2 trials). The position panels show the first trial.
 The bottom curves average distances over trials at each scan. The terminal
 reports the arithmetic mean across scans and trials. Use `--help` for options.
-The equivalent module entry point is `python -m rfs_filters.simulation`.
+From the repository root you can also run `python -m simulation`.
+The installed package still supports `python -m rfs_filters.simulation`.
 
 ## Choose a scenario
 
@@ -34,7 +35,7 @@ the region where clutter is generated.
 | `proximity` | Nearby targets travel in similar directions. Watch for coalescing tracks. |
 | `multiple-changes` | Two targets can leave just as two arrive. Use 161 scans to include changes 80 scans away from the midpoint. |
 
-The [generator](../rfs_filters/simulation/scenarios.py) draws independent
+The [generator](scenarios.py) draws independent
 x and y accelerations with standard deviation 0.1 m/s². The same draw updates
 both position and velocity. Each target is observed with probability 0.9 and
 position noise of standard deviation 1 m per axis. The false alarm count is
@@ -65,6 +66,8 @@ for PMBM. Use more trials before drawing conclusions about performance.
 For the metric definition, see [Rahmathullah, García-Fernández and Svensson
 (2017)](https://arxiv.org/abs/1601.05585).
 
+![Crossing tracks and per-scan GOSPA with GM-PHD and PMBM](crossing.png)
+
 ## Inspect one scan in Python
 
 ```python
@@ -84,7 +87,7 @@ Each state array has columns `[x, y, vx, vy]`. The frame also exposes
 
 ## Reproduce the settings
 
-The [trial runner](../rfs_filters/simulation/experiment.py) constructs a fresh
+The [trial runner](experiment.py) constructs a fresh
 tracker for every seed. Its `simulation_filter` function sets the broad
 spatial birth priors, gate sizes and hypothesis budgets for these experiments.
 Use that function to reproduce CLI settings in a custom loop. Calling
