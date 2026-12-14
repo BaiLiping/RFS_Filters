@@ -13,7 +13,11 @@ coordinates and optional velocity and score. Every filter uses a Cartesian
 constant-velocity state. An elapsed interval
 `dt` is measured in seconds. A scan with zero observations still advances time.
 
-The [Gaussian routines](../rfs_filters/util/gaussian.py) predict motion,
+[Bayesian Filter](https://github.com/BaiLiping/Bayesian_Filter/tree/v0.1.0/bayesian_filter)
+provides the Gaussian state, moment matching, motion, measurement geometry,
+Kalman updates, point-target sum-product messages and GOSPA. The existing
+[Gaussian routines](../rfs_filters/util/gaussian.py) keep their public imports
+and handle tracker-specific initialization and diffuse priors. They predict motion,
 project the state into measurement space, and compute one likelihood per
 observation. A gate rejects observations beyond a threshold in **squared
 Mahalanobis distance**. With model covariance `R`, pass the variances on
@@ -94,7 +98,7 @@ The default sensor noise has standard deviations of 1 m and 1° per angle.
 
 For displacement `(dx, dy, dz)` from the sensor to the predicted target,
 range is the Euclidean norm. Bearing is `atan2(dy, dx) - sensor_yaw`.
-Elevation is `atan2(dz, hypot(dx, dy))`. The [sensor Jacobian](../rfs_filters/util/range_bearing.py)
+Elevation is `atan2(dz, hypot(dx, dy))`. The [sensor Jacobian](https://github.com/BaiLiping/Bayesian_Filter/blob/v0.1.0/bayesian_filter/measurement/spherical.py)
 propagates uncertainty into the [extended Kalman update](../rfs_filters/util/gaussian.py).
 Gating, association likelihoods and corrections all use the same azimuth
 residual wrapped to [−π, π). The covariance update uses Joseph form.

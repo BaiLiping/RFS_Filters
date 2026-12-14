@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from itertools import count
 
 import numpy as np
+from bayesian_filter.association import sum_product
 
 from ..model import Estimate, Model, Observation, PMBParameters
 from ..util.bernoulli import Alternatives, Bernoulli, alternatives, new_targets, undetected
@@ -81,35 +82,17 @@ class PMB:
         column of the returned track marginals is the probability of a miss.
         The second result gives P(no old track uses z_j) for each measurement.
         """
-        self.converged = True
-        if hits.size == 0:
-            return np.ones((len(misses), 1 + len(new_weights))), np.ones_like(new_weights)
-
-        # A message excludes the recipient's contribution. Keep the previous
-        # array intact until the convergence check has compared both iterations.
-        to_track = np.ones_like(hits, dtype=float)
-        for _ in range(self.max_iterations):
-            weighted = hits * to_track
-            other_hits = weighted.sum(axis=1, keepdims=True) - weighted
-            to_measurement = hits / (misses[:, None] + other_hits)
-            competitors = to_measurement.sum(axis=0) - to_measurement
-            updated = 1 / (new_weights + competitors)
-            change = np.max(np.abs(updated - to_track) / np.maximum(1, np.abs(updated)))
-            to_track = updated
-            if change <= self.tolerance:
-                break
-        else:
-            self.converged = False
-
-        existing = np.column_stack((misses, hits * to_track))
-        existing /= existing.sum(axis=1, keepdims=True)
-        # If we hit the iteration limit, row and column beliefs may still disagree.
-        # Cap overallocated columns and give removed mass back to each track's miss.
-        assigned = existing[:, 1:]
-        assigned /= np.maximum(1.0, assigned.sum(axis=0))
-        existing[:, 0] = np.maximum(0.0, 1 - assigned.sum(axis=1))
-        unused = np.maximum(0.0, 1 - assigned.sum(axis=0))
-        return existing, unused
+        # PMB uses absolute likelihoods. new_weights already includes clutter.
+        result = sum_product(
+            misses,
+            hits,
+            new_weights,
+            max_iterations=self.max_iterations,
+            tolerance=self.tolerance,
+            convergence="mixed",
+        )
+        self.converged = result.converged
+        return np.column_stack((result.miss, result.hit)), result.unused
 
     def tomb(
         self,

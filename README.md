@@ -60,7 +60,9 @@ python -m pip install -e ".[plot]"
 
 If your Python installation lacks `venv` or `ensurepip`, you can create the
 environment with `uv venv --python 3.12 --seed .venv` before activation.
-The core package needs only NumPy and SciPy. You can install it with
+The core package uses NumPy, SciPy and a pinned Git revision of
+[Bayesian Filter](https://github.com/BaiLiping/Bayesian_Filter/tree/v0.1.0).
+Git is required for installation. Install the core with
 `python -m pip install -e .` and omit `--plot` below.
 
 ### Try the nuScenes format without downloading data
