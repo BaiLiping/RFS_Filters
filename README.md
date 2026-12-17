@@ -1,11 +1,19 @@
-# RFS Filters
+<a name="rfs-filters"></a>
 
-Track multiple objects through missed detections, clutter and crossings.
-Compare eight classical and random finite set (RFS) tracking modes in Python.
+# Random finite set filters for multi-object tracking on nuScenes
+
+**RFS Filters** is a Python package for comparing eight trackers on the
+[nuScenes dataset](nuScenes/) or in [simulation](simulation/).
+[Try a four-frame example](#try-the-nuscenes-format-without-downloading-data)
+to see how GNN-PMB keeps a car’s track ID when the detector misses it.
+
+A random finite set (RFS) models both the number of objects and their states.
+[Compare five RFS filters](#read-a-filter) (GM-PHD, GM-CPHD, PMB, PMBM and GNN-PMB)
+with three classical data association methods (GNN, PDA and JPDA).
 All eight accept [2D or 3D Cartesian positions](#track-in-3d) and
 [nonlinear range and bearing observations](#track-from-range-and-bearing).
 
-[nuScenes](nuScenes/) · [Simulation](simulation/) · [Filter implementations](rfs_filters/filters/) ·
+[Run nuScenes mini](nuScenes/README.md#run-on-nuscenes-mini) · [Filter implementations](rfs_filters/filters/) ·
 [Version 1.1](https://github.com/BaiLiping/RFS_Filters/releases/tag/v1.1) ·
 [Citation](CITATION.cff) · [MIT License](LICENSE)
 
